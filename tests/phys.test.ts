@@ -1,0 +1,10 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { World, type Body } from '../src/game/phys.ts';
+const body = (o: Partial<Body> = {}): Body => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0.3, h: 1, step: 0.45, grounded: true, wall: null, ground: null, nx: 0, nz: 0, ...o });
+const run = (w: World, b: Body, vx: number, vz: number, s: number) => { for (let i = 0; i < s * 60; i++) { b.vx = vx; b.vz = vz; b.vy -= 20 / 60; w.move(b, 1 / 60); } };
+test('walls stop you, whatever their rotation', () => { for (const rot of [0, 0.6, 1.57]) { const w = new World(); w.box(0, 5, 6, 1, 0, 3, rot); const b = body(); run(w, b, 0, 4, 2); const side = b.x * Math.sin(rot) + (b.z - 5) * Math.cos(rot), along = b.x * Math.cos(rot) - (b.z - 5) * Math.sin(rot); assert.ok(side < 0 || Math.abs(along) > 3, `rot ${rot} passed through at ${b.x},${b.z}`); } });
+test('steps are climbed, ledges are not', () => { const w = new World(); w.box(0, 3, 4, 2, 0, 0.4); const b = body(); run(w, b, 0, 2, 1.4); assert.equal(b.y, 0.4); const w2 = new World(); w2.box(0, 3, 4, 2, 0, 1.2); const c = body(); run(w2, c, 0, 2, 1.4); assert.equal(c.y, 0); });
+test('falls onto a platform and rests on it', () => { const w = new World(); w.cyl(0, 0, 2, 0, 3); const b = body({ y: 6, grounded: false }); run(w, b, 0, 0, 2); assert.equal(b.y, 3); assert.ok(b.grounded); });
+test('steep ground blocks, gentle ground does not', () => { const w = new World(); w.groundY = (x, z) => Math.max(0, z - 2) * 2; const b = body(); run(w, b, 0, 4, 3); assert.ok(b.z < 2.6, `climbed to ${b.z}`); const g = new World(); g.groundY = (x, z) => z * 0.4; const c = body(); run(g, c, 0, 4, 1); assert.ok(c.z > 3.5); });
+test('fast movement never tunnels', () => { const w = new World(); w.box(0, 4, 8, 0.4, 0, 3); const b = body(); run(w, b, 0, 30, 1); assert.ok(b.z < 4); });
+test('small bodies pass under a gap that stops big ones', () => { const w = new World(); w.box(0, 3, 6, 0.5, 0.6, 3, 0, { wall: true }); const cat = body({ h: 0.5 }), uni = body({ h: 1.6 }); run(w, cat, 0, 3, 2); run(w, uni, 0, 3, 2); assert.ok(cat.z > 4); assert.ok(uni.z < 3); });

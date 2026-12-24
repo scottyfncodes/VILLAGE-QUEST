@@ -1,0 +1,31 @@
+import * as THREE from 'three';
+import { U, FOG_FN } from '../core/atmos';
+
+/** Lakes, ponds and streams. Colour from depth, reflections from the same sky everything else uses. */
+export function water(geo: THREE.BufferGeometry, o: { shallow?: string; deep?: string; flow?: [number, number]; clarity?: number; foam?: number; wave?: number; hTex?: THREE.Texture; ter?: THREE.Vector4; level?: number; glow?: number; scale?: number } = {}) {
+  const has = !!o.hTex; const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: true, uniforms: { ...U, sh: { value: new THREE.Color(o.shallow ?? '#7fd0c4') }, dp: { value: new THREE.Color(o.deep ?? '#1d5b7a') }, flow: { value: new THREE.Vector2(...(o.flow ?? [0.02, 0.014])) }, cla: { value: o.clarity ?? 2.2 }, foam: { value: o.foam ?? 1 }, wave: { value: o.wave ?? 0.03 }, uH: { value: o.hTex ?? null }, uTer: { value: o.ter ?? new THREE.Vector4() }, glo: { value: o.glow ?? 0 }, sc: { value: o.scale ?? 1 } } as any,
+    vertexShader: `varying vec3 vWP; varying vec2 vUv2; uniform float uTime,wave; void main(){ vUv2=uv; vec4 p=modelMatrix*vec4(position,1.); p.y+=sin(p.x*.7+uTime*1.1)*wave+sin(p.z*.9-uTime*.8)*wave; vWP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }`,
+    fragmentShader: /* glsl */ `uniform float uTime,uSniff; uniform vec3 uWind,uSunDir,uSunCol,uZen,uHor,uGnd,uFogCol,uFogSun,uCloud,uRim; uniform vec4 uFog; uniform sampler2D uNoise; uniform vec3 sh,dp; uniform vec2 flow; uniform float cla,foam,glo,sc; uniform highp sampler2D uH; uniform vec4 uTer; uniform vec4 uLamp[6]; uniform vec3 uLampCol[6]; varying vec3 vWP; varying vec2 vUv2; float sat(float x){return clamp(x,0.,1.);}
+      ${FOG_FN}
+      vec2 gr(vec2 p){ float e=.012; float a=texture2D(uNoise,p).r; return vec2(texture2D(uNoise,p+vec2(e,0.)).r-a,texture2D(uNoise,p+vec2(0.,e)).r-a)/e; }
+      float hAt(vec2 p){ vec2 u=clamp((p-uTer.xy)/uTer.z*(uTer.w-1.),vec2(0.),vec2(uTer.w-1.001)); ivec2 i=ivec2(floor(u)); vec2 f=u-vec2(i); return mix(mix(texelFetch(uH,i,0).r,texelFetch(uH,i+ivec2(1,0),0).r,f.x),mix(texelFetch(uH,i+ivec2(0,1),0).r,texelFetch(uH,i+ivec2(1,1),0).r,f.x),f.y); }
+      void main(){ vec3 V=normalize(cameraPosition-vWP); float dist=length(cameraPosition-vWP); vec2 w=vWP.xz*sc; vec2 fl=flow*uTime; float far=1./(1.+dist*.012);
+        vec2 g=gr(w*.06+fl)*.5+gr(w*.15-fl*1.7+.3)*.35+gr(w*.43+fl*2.6)*.18*far; vec3 n=normalize(vec3(-g.x*.10,1.,-g.y*.10)*vec3(mix(.45,1.,far),1.,mix(.45,1.,far)));
+        ${has ? 'float depth=max(vWP.y-hAt(vWP.xz),0.);' : 'float depth=1.6;'}
+        float fr=.03+.97*pow(1.-sat(dot(n,V)),5.); vec3 R=reflect(-V,n); R.y=abs(R.y); vec3 hz=hazeColor(normalize(vec3(R.x,R.y*.3,R.z))); vec3 sky=mix(hz,mix(uHor,uZen,pow(sat(R.y),.55)),smoothstep(-.02,.34,R.y));
+        vec2 cp=R.xz/(R.y+.16)*.10+uCloud.z*.6; float cn=texture2D(uNoise,cp).r*.62+texture2D(uNoise,cp*2.7+.3).r*.26+.06; float th=mix(.72,.34,uCloud.x); sky=mix(sky,uFogSun*1.02,smoothstep(th,th+.2,cn)*.55*smoothstep(.02,.3,R.y));
+        float k=1.-exp(-depth*cla*.55); vec3 body=mix(sh,dp,k); float cs=1.-uCloud.y*smoothstep(.45,.7,texture2D(uNoise,vWP.xz*.0023+vec2(uCloud.z,uCloud.z*.4)).r); vec3 lit=uSunCol*(.35*max(uSunDir.y,.15))*cs+uHor*.55; body*=lit; body+=sh*uSunCol*.10*pow(sat(dot(-V,uSunDir)*.5+.5),4.);
+        vec3 c=mix(body,sky,fr); float sp=pow(sat(dot(n,normalize(uSunDir+V))),260.); float sp2=pow(sat(dot(normalize(vec3(-g.x*.22,1.,-g.y*.22)),normalize(uSunDir+V))),900.); c+=uSunCol*(sp*2.2+sp2*5.*far)*cs;
+        for(int i=0;i<6;i++){ vec3 L=uLamp[i].xyz-vWP; float d2=dot(L,L); vec3 H=normalize(normalize(L)+V); c+=uLampCol[i]*pow(sat(dot(n,H)),90.)*1.6/(1.+d2*.03); }
+        float a=mix(.22,.97,k); ${has ? `float ed=smoothstep(.42,.0,depth); float fo=smoothstep(.42,.75,texture2D(uNoise,w*.5+fl*2.).r*.6+ed*.62+sin(depth*22.-uTime*1.6)*.06*ed)*ed*foam; c=mix(c,vec3(1.)*(uHor*.7+uSunCol*.3),fo*.85); a=max(a*smoothstep(.0,.06,depth),fo*.9);` : ''} a=max(a,fr); c+=glo*sh*(.4+.6*texture2D(uNoise,w*.1+fl*3.).b);
+        c=applyHaze(c,vWP); gl_FragColor=vec4(c,a); }` });
+  const mesh = new THREE.Mesh(geo, m); mesh.renderOrder = 2; return mesh;
+}
+/** Waterfalls: a curtain with falling streaks; pair with mist sprites at the foot. */
+export function waterfall(pts: THREE.Vector3[], width: number, speed = 1) {
+  const c = new THREE.CatmullRomCurve3(pts); const n = 40, w = 10, P: number[] = [], UV: number[] = [], I: number[] = []; const L = c.getLength(); const t = new THREE.Vector3(), side = new THREE.Vector3(), p = new THREE.Vector3(); const d = pts[pts.length - 1].clone().sub(pts[0]).setY(0).normalize(); side.set(d.z, 0, -d.x);
+  for (let i = 0; i <= n; i++) { c.getPointAt(i / n, p); c.getTangentAt(i / n, t); for (let j = 0; j <= w; j++) { const s = j / w - 0.5, ww = width * (1 + (i / n) * 0.35), b = (1 - s * s * 4) * 0.35 * width * 0.3; P.push(p.x + side.x * s * ww + d.x * b, p.y, p.z + side.z * s * ww + d.z * b); UV.push(s + 0.5, (i / n) * L); if (i < n && j < w) { const k = i * (w + 1) + j; I.push(k, k + w + 1, k + 1, k + 1, k + w + 1, k + w + 2); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I);
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...U, sp: { value: speed }, L: { value: L } } as any, vertexShader: `varying vec3 vWP; varying vec2 vU; void main(){ vU=uv; vec4 p=modelMatrix*vec4(position,1.); vWP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }`, fragmentShader: `uniform float uTime,sp,L; uniform vec3 uSunDir,uSunCol,uZen,uHor,uFogCol,uFogSun; uniform vec4 uFog; uniform sampler2D uNoise; varying vec3 vWP; varying vec2 vU; ${FOG_FN} void main(){ float t=uTime*sp; float a=texture2D(uNoise,vec2(vU.x*.9,vU.y*.035-t*.42)).r, b=texture2D(uNoise,vec2(vU.x*2.7+.3,vU.y*.06-t*.7)).g; float s=smoothstep(.25,.8,a*.6+b*.5); float ed=smoothstep(0.,.14,vU.x+(a-.5)*.2)*smoothstep(1.,.86,vU.x-(a-.5)*.2); vec3 c=mix(uHor*vec3(.55,.75,.85),vec3(1.)*(uHor*.75+uSunCol*.28),s); c=applyHaze(c,vWP); gl_FragColor=vec4(c,ed*(.5+.5*s)*smoothstep(0.,1.2,vU.y)); }` });
+  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 3; return mesh;
+}

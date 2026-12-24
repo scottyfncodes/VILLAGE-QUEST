@@ -1,0 +1,5 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { parseSave, fresh, cleanName, writeSave, loadSave, clearSave } from '../src/game/state.ts';
+test('a damaged save is refused, not crashed on', () => { for (const x of [null, '', '{', '[]', '{"v":9}', '"hi"', 'null']) assert.equal(parseSave(x), null); });
+test('a partial save is completed', () => { const s = parseSave('{"v":1,"hero":"wolf","names":{"cat":"  <b>Mog</b>  "},"flags":null}')!; assert.equal(s.hero, 'fox'); assert.equal(s.names.cat, 'bMog/b'); assert.equal(s.names.fox, 'Sorrel'); assert.deepEqual(s.flags, {}); });
+test('round trip', () => { const s = fresh(); s.flags.metFox = 1; s.motes.push('v1'); assert.ok(writeSave(s)); const t = loadSave()!; assert.equal(t.flags.metFox, 1); assert.deepEqual(t.motes, ['v1']); clearSave(); assert.equal(loadSave(), null); });
+test('names are short and never empty', () => { assert.equal(cleanName('   ', 'Pocket'), 'Pocket'); assert.equal(cleanName('Supercalifragilistic', 'x').length, 14); });
