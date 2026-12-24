@@ -4,6 +4,8 @@ One village. A thousand miles of silence. A fox, a fairy, a unicorn and a cat ar
 
 A storybook 3D adventure that runs in the browser, on a computer, tablet or phone. The whole world came from the ideas of an eleven-year-old; the original brief is in [`docs/BRIEF.md`](docs/BRIEF.md).
 
+**Play it:** https://village-quest-one.vercel.app
+
 **Playable now:** the Queen's village, the Forgotten Mountains, the Dragon's Cave, the dragon flight, and the first evening at the Mermaid's Lake.
 **Still to come:** the lake itself, and the Whispering Forest.
 
