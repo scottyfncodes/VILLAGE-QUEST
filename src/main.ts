@@ -7,11 +7,13 @@ import { Audio } from './core/audio';
 import { Game } from './game/game';
 import { fresh, loadOptions, loadSave, HEROES, type Options } from './game/state';
 import { Village } from './regions/village-story';
+import { Shore } from './regions/shore';
+import { Flight } from './regions/flight';
 import { Cave } from './regions/cave-story';
 import { Mountains } from './regions/mountains-story';
 
 const opt = loadOptions(); const touch = matchMedia('(pointer: coarse)').matches; const tierFor = (o: Options) => (o.quality !== 'auto' ? o.quality : touch ? 'medium' : 'high'); const canvas = document.getElementById('game') as HTMLCanvasElement; const q = new URLSearchParams(location.search);
 const e = new Engine(canvas, q.get('q') ?? tierFor(opt)); const input = new Input(canvas); const audio = new Audio(opt); const g = new Game(e, input, audio, loadSave() ?? fresh(), opt); addEventListener('pointerdown', () => audio.unlock()); addEventListener('keydown', () => audio.unlock());
-g.regionFactory = { village: (x) => new Village(x), mountains: (x) => new Mountains(x), cave: (x) => new Cave(x) }; (window as any).vq = g; (window as any).THREE = THREE;
+g.regionFactory = { village: (x) => new Village(x), mountains: (x) => new Mountains(x), cave: (x) => new Cave(x), flight: (x) => new Flight(x), shore: (x) => new Shore(x) }; (window as any).vq = g; (window as any).THREE = THREE;
 let last = performance.now(), manual = q.has('manual'); (window as any).frame = (dt: number, n = 1) => { for (let i = 0; i < n; i++) g.step(dt); e.render(dt); }; const loop = (t: number) => { requestAnimationFrame(loop); if (manual || document.hidden) { last = t; return; } const dt = Math.min(0.05, (t - last) / 1000); last = t; if (dt <= 0) return; g.step(dt); e.render(dt); };
 (async () => { await g.init(); if (import.meta.env.DEV && q.has('r')) { g.save = fresh(); e.autoScale = false; g.save.hero = (q.get('h') as any) ?? 'fox'; if (!q.has('solo')) for (const id of HEROES) g.join(id); else g.join((q.get('h') as any) ?? 'fox'); for (const f of (q.get('f') ?? '').split(',').filter(Boolean)) g.save.flags[f] = 1; g.save.hero = (q.get('h') as any) ?? 'fox'; await g.go(q.get('r')!, q.get('s') ?? 'start', { iris: false }); g.hud.show(!q.has('nohud')); if (q.has('cam')) { const c = q.get('cam')!.split(',').map(Number); g.shotCam(new THREE.Vector3(c[0], c[1] + (g.region!.ter?.y(c[0], c[2]) ?? 0), c[2]), new THREE.Vector3(c[3], c[4] + (g.region!.ter?.y(c[3], c[5]) ?? 0), c[5]), Number(q.get('fov') ?? 50)); } if (q.has('at')) { const [x, z, y] = q.get('at')!.split(',').map(Number); g.placeParty(x, z, y ?? 0); } } requestAnimationFrame(loop); setTimeout(() => { (window as any).ready = true; }, Number(q.get('wait') ?? 1200)); })();
