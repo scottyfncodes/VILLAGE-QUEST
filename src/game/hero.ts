@@ -33,7 +33,7 @@ export class Hero {
     else if (this.pounceT > 0) { this.pounceT -= dt; }
     else { const air = b.grounded || this.flying ? 1 : 0.42, k = s.acc * air; const tx = l > 0.05 ? (i.mx / l) * max : 0, tz = l > 0.05 ? (i.mz / l) * max : 0; b.vx = damp(b.vx, tx, k, dt); b.vz = damp(b.vz, tz, k, dt); if (l > 0.05) this.yaw = dampAng(this.yaw, Math.atan2(i.mx, i.mz), this.id === 'unicorn' ? 8 : 12, dt); }
     if (this.id === 'fairy') {
-      const g = w.floor(b.x, b.z, b.y, 1).y, alt = b.y - g; if (this.jbuf > 0 && b.grounded) { b.vy = 4.6; b.grounded = false; this.jbuf = 0; this.flying = true; }
+      const g = w.floor(b.x, b.z, b.y, 1).y, alt = b.y - g; if (this.jbuf > 0 && b.grounded) { b.vy = 4.6; b.grounded = false; this.jbuf = 0; this.flying = true; } else if (this.jbuf > 0 && !b.grounded && this.glow > 0.04 && alt < 7.5) { /* a tap in the air is a wingbeat */ b.vy = Math.max(b.vy, 5.4); this.jbuf = 0; this.glow -= 0.04; this.flying = true; }
       if (this.flying) { const ceil = 7.5; if (i.jumpHeld && this.glow > 0) { b.vy = damp(b.vy, alt > ceil ? -0.2 : 4.2, 6, dt); this.glow -= dt / 5.5; } else { b.vy = damp(b.vy, this.glow > 0 ? -1.9 : -2.8, 4, dt); } if (b.grounded && b.vy <= 0) this.flying = false; } else { b.vy = Math.max(b.vy - GRAV * dt, -4); if (!b.grounded && alt > 0.5) this.flying = true; }
       if (b.grounded) this.glow = Math.min(1, this.glow + dt * 0.9);
     } else { if (this.jbuf > 0 && this.coyote > 0) { b.vy = s.jump; b.grounded = false; this.jbuf = 0; this.coyote = 0; } if (!i.jumpHeld && b.vy > 3 && this.pounceT <= 0) b.vy = damp(b.vy, 2.5, 9, dt); b.vy = Math.max(b.vy - GRAV * dt, -26); }
