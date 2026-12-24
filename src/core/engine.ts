@@ -52,12 +52,13 @@ export class Engine {
     mk('ray', { t: { value: null }, sun: { value: new THREE.Vector2() }, len: { value: 0.5 } }, `uniform sampler2D t; uniform vec2 sun; uniform float len; void main(){ vec2 d=(sun-vUv)*len/12.; vec2 p=vUv; vec3 c=vec3(0.); float w=1.,s=0.; for(int i=0;i<12;i++){ c+=texture2D(t,p).rgb*w; s+=w; w*=.93; p+=d; } gl_FragColor=vec4(c/s,1.); }`);
     mk('comp', { t: { value: null }, bl: { value: null }, half1: { value: null }, half2: { value: null }, ry: { value: null }, dep: { value: null }, bloom: { value: 0.5 }, rays: { value: 0 }, sunCol: { value: new THREE.Color() }, expo: { value: 1 }, sat_: { value: 1 }, tint: { value: new THREE.Color() }, shade: { value: new THREE.Color() }, vig: { value: 0.3 }, asp: { value: 1 }, iris: { value: 1 }, fade: { value: 0 }, dof: { value: 0 }, dofD: { value: 5 }, nf: { value: new THREE.Vector2() }, flash: { value: 0 }, time: { value: 0 }, under: { value: 0 }, sniff: U.uSniff, nz: U.uNoise, streak: { value: 0 } },
       `uniform sampler2D t,bl,half1,half2,ry,dep,nz; uniform float bloom,rays,expo,sat_,vig,asp,iris,fade,dof,dofD,flash,time,under,sniff,streak; uniform vec3 sunCol,tint,shade; uniform vec2 nf;
-      vec3 film(vec3 x){ x=max(x,vec3(0.)); vec3 a=x*(x*2.35+.045); vec3 b=x*(x*2.25+.62)+.155; return clamp(a/b,0.,1.); }
+      /* bright things keep their colour and their edges: above the knee, light counts for less and less */ vec3 knee(vec3 x){ float m=max(x.r,max(x.g,x.b)); return m>.45?x*((.45+log(1.+(m-.45)*2.2)/2.2)/m):x; }
+      vec3 film(vec3 x){ x=knee(clamp(x,0.,40.)); vec3 a=x*(x*2.35+.045); vec3 b=x*(x*2.25+.62)+.155; return clamp(a/b,0.,1.); }
       void main(){ vec2 uv=vUv; if(under>0.) uv+=vec2(sin(uv.y*18.+time*1.4),cos(uv.x*15.+time*1.1))*.0022*under;
         vec3 c=texture2D(t,uv).rgb;
         if(streak>0.){ vec2 q=uv-.5; vec3 a=c; for(int i=1;i<6;i++) a+=texture2D(t,uv-q*float(i)*.012*streak*dot(q,q)*4.).rgb; c=a/6.; }
         if(dof>0.){ float z=texture2D(dep,uv).r*2.-1.; float d=2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x)); float coc=clamp((d-dofD*1.35)/(dofD*2.2),0.,1.)+clamp((dofD*.55-d)/(dofD*.4),0.,1.); coc=min(coc,1.)*dof; c=mix(c,texture2D(half1,uv).rgb,smoothstep(0.,.5,coc)); c=mix(c,texture2D(half2,uv).rgb,smoothstep(.35,1.,coc)*.85); }
-        vec3 b=texture2D(bl,uv).rgb; c=mix(c,b,.10*bloom)+max(b-.75,0.)*.35*bloom; c+=texture2D(ry,uv).rgb*sunCol*rays;
+        vec3 b=texture2D(bl,uv).rgb; c=mix(c,b,.10*bloom)+max(b-1.1,0.)*.32*bloom; c+=texture2D(ry,uv).rgb*sunCol*rays;
         if(sniff>0.){ float l=dot(c,vec3(.3,.59,.11)); vec3 g=mix(vec3(l)*vec3(.62,.66,.95),c,smoothstep(.55,1.3,max(c.r,max(c.g,c.b))-l*.35)); c=mix(c,g,sniff*.78); }
         c*=expo; vec2 q=(uv-.5)*vec2(mix(asp,1.,.45),1.); c*=1.-vig*smoothstep(.18,.95,dot(q,q)*1.9);
         c=film(c); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,sat_); c=c*mix(vec3(1.),tint,.9)+shade*(1.-l)*(1.-l)*.5;

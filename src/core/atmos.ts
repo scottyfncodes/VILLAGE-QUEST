@@ -44,7 +44,7 @@ const PARS = /* glsl */ `
 uniform float uTime; uniform vec3 uWind, uSunDir, uSunCol, uZen, uHor, uGnd, uFogCol, uFogSun, uCloud, uRim; uniform vec4 uFog, uHero, uFocus; uniform sampler2D uNoise;
 uniform vec4 uLamp[${LAMPS}]; uniform vec3 uLampCol[${LAMPS}]; uniform float uSniff, uSnow, uCaustic, uAmb, uGlow;
 float sat(float x){return clamp(x,0.,1.);}
-#define SEE_THROUGH(wp,fc) { vec3 c_=(wp)-cameraPosition, a_=uFocus.xyz-cameraPosition; float t_=dot(c_,a_)/max(dot(a_,a_),.01); float k_=smoothstep(3.2,1.3,length(c_)); if(uFocus.w>0.&&t_<.97) k_=max(k_,smoothstep(uFocus.w*(1.1-.35*t_),uFocus.w*.45,length(c_-a_*max(t_,0.)))*step(0.,t_)); if(k_>0.){ float h_=fract(52.9829189*fract(dot(fc,vec2(.06711056,.00583715)))); if(h_<k_*1.02) discard; } }
+#define SEE_THROUGH(wp,fc) { vec3 c_=(wp)-cameraPosition, a_=uFocus.xyz-cameraPosition; float t_=dot(c_,a_)/max(dot(a_,a_),.01); float k_=smoothstep(2.7,1.7,length(c_)); if(uFocus.w>0.&&t_<.97) k_=max(k_,smoothstep(uFocus.w*(1.1-.35*t_),uFocus.w*.45,length(c_-a_*max(t_,0.)))*step(0.,t_)); if(k_>0.){ float h_=fract(52.9829189*fract(dot(fc,vec2(.06711056,.00583715)))); if(h_<k_*1.02) discard; } }
 `;
 export const FOG_FN = /* glsl */ `
 vec3 hazeColor(vec3 rd){ float s=max(dot(rd,uSunDir),0.); return mix(uFogCol,uFogSun,.65*pow(s,3.)+.35*pow(s,24.)); }
@@ -81,12 +81,13 @@ export function mat(o: MatOpts = {}): THREE.MeshLambertMaterial {
         vec3 amb=mix(uGnd,mix(uHor,uZen,sat(Nw.y)),sat(Nw.y*.5+.5)); reflectedLight.indirectDiffuse=uAmb*amb*diffuseColor.rgb*gAO;
         float lit=sat(max(reflectedLight.directDiffuse.r,reflectedLight.directDiffuse.g)*3.);
         if(gTrans>0.){ float b=pow(sat(dot(-Vw,uSunDir)*.5+.5),3.)*.8+.2*sat(-dot(Nw,uSunDir)); reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*b*gTrans*cl*(.35+.65*lit); }
-        for(int i=0;i<${LAMPS};i++){ vec3 L=uLamp[i].xyz-vWP; float d2=dot(L,L); float r=uLamp[i].w; float at=sat(1.-d2/(r*r)); if(at>0.){ float nl=dot(Nw,L)/sqrt(d2+.01); reflectedLight.directDiffuse+=diffuseColor.rgb*uLampCol[i]*at*at*(sat(nl*.6+.4))/(1.+d2*.05); } }
+        /* a lamp is only as bright as the dark around it: by daylight it tints, by night it lights, and several together never add up to a second sun */ vec3 lamps=vec3(0.); for(int i=0;i<${LAMPS};i++){ vec3 L=uLamp[i].xyz-vWP; float d2=dot(L,L); float r=uLamp[i].w; float at=sat(1.-d2/(r*r)); if(at>0.){ float nl=dot(Nw,L)/sqrt(d2+.01); lamps+=uLampCol[i]*at*at*(sat(nl*.6+.4))/(1.+d2*.05); } }
+        float lk=max(lamps.r,max(lamps.g,lamps.b)); if(lk>.001){ float by=dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,vec3(.333))/max(dot(diffuseColor.rgb,vec3(.333)),.04); reflectedLight.directDiffuse+=diffuseColor.rgb*lamps/((1.+by*1.3)*(1.+max(lk-.9,0.)*.5)); }
         float fr=pow(1.-sat(dot(Nw,Vw)),3.); reflectedLight.directDiffuse+=uRim*fr*gRim*(.35+.65*sat(Nw.y*.6+.5))*gAO*(.4+diffuseColor.rgb);
         if(gGloss>0.){ vec3 H=normalize(uSunDir+Vw); float sp=pow(sat(dot(Nw,H)),mix(12.,140.,gGloss)); reflectedLight.directDiffuse+=uSunCol*sp*gGloss*1.4*lit*cl; vec3 R=reflect(-Vw,Nw); reflectedLight.directDiffuse+=mix(uGnd,mix(uHor,uZen,sat(R.y)),smoothstep(-.1,.2,R.y))*gGloss*(.12+.6*fr); }
         totalEmissiveRadiance+=diffuseColor.rgb*gGlow;
         if(uCaustic>0.){ vec2 q=vWP.xz*.034+vWP.y*vec2(.012,.009); q+=(texture2D(uNoise,q*.6+uTime*.006).rg-.5)*.09; float c1=texture2D(uNoise,q+uTime*.0045).b, c2=texture2D(uNoise,q*1.23+.3-uTime*.0052).b; float cw=pow(min(c1,c2)*1.25,4.5); reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*uCaustic*cw*sat(Nw.y*.75+.3)*exp(min(vWP.y,0.)*.035)*(.35+.65*lit); }`)
-      .replace('#include <opaque_fragment>', `outgoingLight=applyHaze(outgoingLight,vWP);\n${h.fEnd ?? ''}\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `outgoingLight=clamp(applyHaze(outgoingLight,vWP),0.,40.);\n${h.fEnd ?? ''}\n#include <opaque_fragment>`);
   };
   if (depthHooks || (h.vMain && depthHooks !== false)) (m as any).depthMat = depthFor(p, h, id);
   return m;
