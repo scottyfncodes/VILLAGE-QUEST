@@ -6,7 +6,7 @@ import type { Options } from '../game/state';
 
 interface Track { id: string; g: GainNode; calm: GainNode; full: GainNode; src: AudioBufferSourceNode[] }
 /** seconds of music that repeat exactly; files carry a little extra either side so the loop is seamless */
-const LOOPS: Record<string, number> = { title: 0, village: 0, dusk: 0, mountains: 0, troll: 0, cave: 0, flight: 0, shore: 0, race: 0 };
+const LOOPS: Record<string, number> = {};
 export class Audio {
   ctx: AudioContext | null = null; private master!: GainNode; private mus!: GainNode; private fx!: GainNode; private rev!: ConvolverNode; private revG!: GainNode; private duck!: GainNode; private noise!: AudioBuffer; private bufs = new Map<string, Promise<AudioBuffer | null>>(); private cur: Track | null = null; private want = ''; private amb: { n: string; g: GainNode; stop: () => void }[] = []; private wantAmb: [string, number][] = []; intensity = 0; talkT = 0; private meta: Promise<Record<string, number>> | null = null; private birdT = 2; private ambSet = new Set<string>(); space = 0.16; private last: Record<string, number> = {}; muted = false;
   constructor(public opt: Options) { document.addEventListener('visibilitychange', () => { if (!this.ctx) return; if (document.hidden) void this.ctx.suspend(); else void this.ctx.resume(); }); }

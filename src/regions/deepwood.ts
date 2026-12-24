@@ -18,7 +18,7 @@ const GIANTS: Giant[] = [[-13, 39, 3.4], [15, 38, 3.2], [-18, 64, 3.0], [17, 65,
 /** The last three lamps, at the end of all the lamps. */
 export const LAMPS: [number, number][] = [[-8.4, -79], [8.6, -80], [0.6, -73]];
 /** Big enough to stand on: where, how high, how wide. */
-export const STEPS: [number, number, number, number][] = [[31, 9.5, 3.6, 1.9], [35.6, 12.6, 5.2, 1.7], [39.6, 9.2, 6.8, 1.7], [38.2, 4.4, 8.4, 1.6], [34.2, 3.2, 10, 1.9]];
+export const STEPS: [number, number, number, number][] = [[31, 9.5, 3.6, 1.9], [35.6, 12.6, 4.8, 1.8], [39.6, 9.2, 6, 1.8], [38.2, 4.4, 7.2, 1.7], [34.2, 3.2, 8.4, 1.9]];
 const SPOTS: [number, number, number][] = [[0, 78, 7], [0, 50, 12.5], [0, -4, 11], [35, 7, 10.5], [-35, -3, 11], [-26, -35, 11.5], [28, -31, 9.5], [2, -50, 8], [0, -82, 13]];
 const NIGHT = ['#7fd8ff', '#c49cff', '#7dffd0', '#ff9ad8'];
 

@@ -33,7 +33,7 @@ export abstract class ForestWorld extends Region {
     flat(FO.grass, 19, 0.9, 12); flat(FO.stump, 11, 0.8); flat([55, 5], 20, 1.2, 12); flat([FO.oak[0], FO.oak[1]], 9, 1.5); flat(FO.quiet, 7, 1.0); flat([0, 84], 5, 0.8); flat(FO.end, 5, 1);
     { const d = Math.hypot(x - FO.under[0], (z - FO.under[1]) * 1.15); y = lerp(1.0, y, ss(13, 22, d)); y += 4.1 * (1 - ss(3.4, 9.2, d)); }
     const p = this.road(x, z); y -= 0.24 * (1 - ss(1.2, 3, p)); for (const [gx, gz, r] of GIANTS) y += 0.9 * (1 - ss(r * 0.8, r * 2.2, Math.hypot(x - gx, z - gz)));
-    const s = this.stream.near(x, z); y = lerp(s.y - 0.62, y, ss(1.3, 4.6, s.d)); y += ss(0, 26, this.out(x, z)) * 15; return y;
+    const s = this.stream.near(x, z); y = lerp(s.y - 0.62, y, ss(1.3, 4.6 + Math.max(0, y - s.y) * 1.6, s.d)); /* the higher the bank, the longer the slope: everybody has to be able to get out again */ y += ss(0, 26, this.out(x, z)) * 15; return y;
   };
   async world() {
     const G = this.G, q = G.e.q, low = q.name === 'low', dn = low ? 0.5 : 1; const [sx, sz] = FO.stump;
