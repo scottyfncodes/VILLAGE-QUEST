@@ -139,9 +139,15 @@ def troll():
 def queen():
     m=Model('queen',1.6); W='#FBF1E6'; m.bone('root',None,(0,0,0)); m.bone('hips','root',(0,.85,0)); m.bone('spine','hips',(0,1.0,0)); m.bone('chest','spine',(0,1.25,0)); m.bone('neck','chest',(0,1.46,.02)); m.bone('head','neck',(0,1.56,.04)); m.bone('jaw','head',(0,1.6,.14)); m.bone('antL','head',(.06,1.84,.08),sym=True); m.bone('wingL','chest',(.08,1.40,-.10),sym=True)
     A=[(.14,1.36,0),(.24,1.13,.04),(.20,.93,.17)]; m.bone('aUL','chest',A[0],sym=True); m.bone('aLL','aUL',A[1],sym=True); m.bone('aHL','aLL',A[2],sym=True); m.bone('cape1','hips',(0,.85,0)); m.bone('cape2','cape1',(0,.5,0)); m.bone('lUL','hips',(.06,.8,0),sym=True); m.bone('lLL','lUL',(.06,.4,0),sym=True); m.bone('lFL','lLL',(.06,.06,0),sym=True)
-    g=m.group('body',.0115,6000,k=.06); g.ell('head',(0,1.72,.05),(.155,.165,.15),W,fur=.25); g.ell('head',(.05,1.645,.10),(.075,.06,.07),W,sym=True,fur=.1); g.ell('head',(0,1.655,.185),(.016,.012,.012),'#E9C9B8',k=.02,fur=0); g.cone('neck',(0,1.45,.0),(0,1.6,.04),.055,.05,W,fur=.3)
+    g=m.group('body',.0115,6000,k=.06); SK='#F6E0D2'; g.ell('head',(0,1.73,.05),(.150,.155,.145),SK,fur=0); g.ell('head',(0,1.645,.095),(.098,.075,.085),SK,k=.06,fur=0); g.ell('head',(.062,1.665,.115),(.055,.045,.05),SK,sym=True,k=.05,fur=0); g.ell('head',(0,1.655,.185),(.016,.012,.012),'#E9C9B8',k=.02,fur=0); g.cone('neck',(0,1.45,.0),(0,1.6,.04),.055,.05,W,fur=.3)
     g.ell('chest',(0,1.40,-.01),(.19,.12,.16),W,fur=1.); g.ell('chest',(0,1.33,.05),(.15,.12,.13),W,fur=1.); g.chain(['aUL','aLL','aHL'],A+[(.185,.89,.20)],[.045,.034,.025,.024],W,sym=True,k=.03,fur=.12); g.ell('aHL',(.182,.885,.215),(.024,.03,.024),W,sym=True,k=.02,fur=0)
-    g.paint=lambda v,n,c,f:(mix(c,'#E7C6D6',ss(.03,.0,np.abs(np.hypot(np.abs(v[:,0])-.085,v[:,1]-1.655)-.0)-.012)*(v[:,2]>.12)*.6),np.where((v[:,2]>.10)&(v[:,1]>1.56),0.,f))
+    g.paint=lambda v,n,c,f:(mix(c,'#EE9FAE',ss(.05,.0,np.hypot(np.abs(v[:,0])-.092,(v[:,1]-1.652)*1.3))*(v[:,2]>.09)*.62),np.where((v[:,2]>.10)&(v[:,1]>1.56),0.,f))
+    # silver-lilac hair, parted and swept back, with two long locks
+    H='#D8C6EC'; h=m.group('hair',.009,5200,k=.035); h.ell('head',(0,1.775,-.015),(.172,.150,.150),H,fur=.30); h.ell('head',(0,1.70,-.06),(.165,.17,.12),H,fur=.35)
+    for sx in(1,-1):
+        h.chain(['head','head','head','head'],[(sx*.01,1.905,.09),(sx*.095,1.865,.135),(sx*.158,1.765,.105),(sx*.168,1.66,.06)],[.026,.042,.044,.036],H,k=.03,fur=.18); h.chain(['head','head','neck','chest'],[(sx*.165,1.67,.05),(sx*.182,1.57,.055),(sx*.150,1.47,.115),(sx*.125,1.36,.165)],[.040,.040,.036,.016],H,k=.03,fur=.22)
+    h.chain(['head','neck','chest','chest'],[(0,1.66,-.14),(0,1.50,-.17),(0,1.32,-.19),(0,1.12,-.19)],[.10,.085,.07,.03],H,k=.04,fur=.35)
+    h.paint=lambda v,n,c,f:(mix(mix(c,'#A98FD0',ss(1.75,1.35,v[:,1])*.75),'#FFF6FA',ss(.55,.85,np.sin(v[:,0]*62+v[:,1]*14)*.5+.5)*.35),f)
     d=m.group('gown',.014,4200,k=.05,wsoft=.09); D='#3B2F66'
     d.cone('chest',(0,1.30,0),(0,1.02,0),.125,.105,D); d.cone('hips',(0,1.04,0),(0,.62,-.01),.11,.20,D); d.cone('cape1',(0,.66,-.01),(0,.34,-.03),.19,.28,D); d.cone('cape2',(0,.38,-.03),(0,.10,-.06),.27,.36,D); d.box('cape2',(0,-.28,0),(1,.30,1),D,cut=True,k=.02)
     for i in range(12): a=i/12*6.283; d.cone('cape2',(np.sin(a)*.20,.60,np.cos(a)*.20-.02),(np.sin(a)*.40,.03,np.cos(a)*.40-.06),.03,.05,D,k=.06)
@@ -175,7 +181,7 @@ def queen():
             for j in range(nv): a=i*(nv+1)+j; fs+=[[a,a+nv+1,a+1],[a+1,a+nv+1,a+nv+2]]
         m.sheet(vs,fs,cs,[{b:1}]*len(vs),glow=np.array(gw,F)*.9)
     mo=m.group('mouth',.003,200,k=.004); mo.ell('jaw',(0,1.612,.172),(.030,.018,.018),'#8C4B5E'); mo.ell('jaw',(0,1.634,.18),(.05,.020,.04),'#8C4B5E',cut=True,k=.002)
-    m.eye('head',(.067,1.715,.150),.060,iris='#3A2A6E',lash=1.4,yaw=.34,lid='#EBD5D8',tilt=-.03,white='#2A2148',glow=.25); m.meta.update(kind='biped',height=2.0,furLen=.085,furTint=1.05,furRoot=.78); m.bake(OUT)
+    m.eye('head',(.064,1.712,.142),.052,iris='#8A62C8',lash=1.5,yaw=.30,lid='#E9C3C6',tilt=.0,white='#FFFDF8',glow=.12); m.meta.update(kind='biped',height=2.0,furLen=.085,furTint=1.05,furRoot=.78); m.bake(OUT)
 
 def dragon():
     m=Model('dragon',6.); R='#A63A2C'; RD='#5E1F24'; G='#E8B45A'; m.soft=.35

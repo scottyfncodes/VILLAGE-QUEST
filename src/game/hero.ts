@@ -16,14 +16,14 @@ export const SPECS: Record<HeroId, Spec> = {
 export const GRAV = 21;
 export interface Ctl { mx: number; mz: number; jump: boolean; jumpHeld: boolean }
 export class Hero {
-  b: Body; anim: Animator; yaw = 0; sneaking = false; climbing = false; glow = 1; lightT = 0; chargeT = 0; pounceT = 0; coyote = 0; flying = false; busy = 0; lock = false; private jbuf = 0; private stuck = 0; idle = 0; private slotA = Math.random() * 6; private whim = 0; private whimP = new THREE.Vector3(); private lastG = true; landed = 0; stepT = 0; climbTop = 0; visible = true; follow = true; goal: { x: number; z: number; speed?: number; then?: () => void } | null = null; hatNode?: THREE.Object3D; lift = 0;
+  b: Body; anim: Animator; yaw = 0; sneaking = false; climbing = false; glow = 1; lightT = 0; chargeT = 0; pounceT = 0; coyote = 0; flying = false; busy = 0; lock = false; private jbuf = 0; private stuck = 0; idle = 0; private slotA = Math.random() * 6; private whim = 0; private whimP = new THREE.Vector3(); private lastG = true; landed = 0; stepT = 0; climbTop = 0; visible = true; follow = true; goal: { x: number; z: number; speed?: number; then?: () => void } | null = null; hatNode?: THREE.Object3D; lift = 0; ghost = 0;
   constructor(public spec: Spec, public c: Creature) { this.b = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: spec.r, h: spec.h, step: spec.step, grounded: true, wall: null, ground: null, nx: 0, nz: 0 }; this.anim = animatorFor(c); if (spec.id === 'unicorn') (this.anim as QuadAnim).heavy = 0.6; }
   get id() { return this.spec.id; } get pos() { return this.c.root.position; }
   place(x: number, y: number, z: number, yaw = this.yaw) { Object.assign(this.b, { x, y, z, vx: 0, vy: 0, vz: 0, grounded: true }); this.yaw = yaw; this.sync(0); }
   headPos(out = new THREE.Vector3()) { return out.set(this.b.x, this.b.y + this.c.h.height * 0.78 + (this.id === 'fairy' ? 0.2 : 0), this.b.z); }
   emote(e: Emotion) { this.anim.emotion = e; }
   control(w: World, i: Ctl, dt: number) {
-    const s = this.spec, b = this.b; let l = Math.hypot(i.mx, i.mz); this.coyote = b.grounded ? 0.12 : this.coyote - dt; this.jbuf = i.jump ? 0.14 : this.jbuf - dt; this.busy = Math.max(0, this.busy - dt); if (this.busy > 0) { l = 0; }
+    const s = this.spec, b = this.b; b.h = this.sneaking ? 0.5 : s.h; let l = Math.hypot(i.mx, i.mz); this.coyote = b.grounded ? 0.12 : this.coyote - dt; this.jbuf = i.jump ? 0.14 : this.jbuf - dt; this.busy = Math.max(0, this.busy - dt); if (this.busy > 0) { l = 0; }
     let max = l < 0.62 ? s.walk + (l / 0.62) * 1.2 : s.run; if (this.sneaking) max = 2.7; if (l < 0.05) max = 0;
     if (this.climbing) { b.vy = l > 0.1 || i.jumpHeld ? 3.6 : 0.0; b.vx = -b.nx * 1.5; b.vz = -b.nz * 1.5; const c = this.climbCol; b.x += b.vx * dt * 0; b.y += b.vy * dt; if (!c || c.off) { this.climbing = false; } else { const ty = c.y1; if (b.y >= ty - 0.05) { this.climbing = false; b.vy = 4.2; b.vx = -this.cnx * 4.5; b.vz = -this.cnz * 4.5; b.grounded = false; this.pounceT = 0.25; } else if (l > 0.1 && i.mx * this.cnx + i.mz * this.cnz > 0.4) { this.climbing = false; b.vx = this.cnx * 4; b.vz = this.cnz * 4; b.vy = 3; } if (b.y <= w.groundY(b.x, b.z)) this.climbing = b.vy > 0; } this.sync(dt); return; }
     if (this.chargeT > 0) { this.chargeT -= dt; b.vx = Math.sin(this.yaw) * 12.5; b.vz = Math.cos(this.yaw) * 12.5; }

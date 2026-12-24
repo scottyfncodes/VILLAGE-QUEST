@@ -80,7 +80,7 @@ export class Engine {
   }
   update(dt: number) { this.time += dt; U.uTime.value = this.time; U.uCloud.value.z = this.time * 0.0009; }
   render(dt: number) {
-    const r = this.renderer, cam = this.camera; r.info.reset(); this.pickLamps(); if (this.shake > 0) { cam.position.x += (Math.random() - 0.5) * this.shake; cam.position.y += (Math.random() - 0.5) * this.shake; this.shake = damp(this.shake, 0, 4, dt); if (this.shake < 0.002) this.shake = 0; }
+    const r = this.renderer, cam = this.camera; r.info.reset(); this.pickLamps(); if (this.calm) this.shake = 0; if (this.shake > 0) { cam.position.x += (Math.random() - 0.5) * this.shake; cam.position.y += (Math.random() - 0.5) * this.shake; this.shake = damp(this.shake, 0, 4, dt); if (this.shake < 0.002) this.shake = 0; }
     // keep the shadow camera on the focus point, snapped to texels so edges never crawl
     const sp = this.shadowSpan, sc = this.sun.shadow.camera; if (sc.right !== sp) { sc.left = -sp; sc.right = sp; sc.top = sp; sc.bottom = -sp; sc.near = 1; sc.far = 320; sc.updateProjectionMatrix(); }
     const L = U.uSunDir.value; const fwd = cam.getWorldDirection(new THREE.Vector3()); const c = this.focus.clone().addScaledVector(fwd.setY(0).normalize(), sp * 0.42); const tx = (sp * 2) / this.q.shadow; const right = new THREE.Vector3(0, 1, 0).cross(L).normalize(), up = L.clone().cross(right); const a = Math.round(c.dot(right) / tx) * tx, b = Math.round(c.dot(up) / tx) * tx, d = c.dot(L); c.copy(right).multiplyScalar(a).addScaledVector(up, b).addScaledVector(L, d);
@@ -98,7 +98,9 @@ export class Engine {
     this.pass('comp', null);
     if (this.autoScale) this.adapt(dt);
   }
-  shake = 0;
+  shake = 0; /** Screen shake off, by request. */ calm = false;
   /** Quietly trade resolution for smoothness on slower devices. */
-  private adapt(dt: number) { this.avg = this.avg * 0.97 + Math.min(dt * 1000, 100) * 0.03; this.slow += dt; if (this.slow < 2.5) return; if (this.avg > 24 && this.scale > 0.55) { this.scale = Math.max(0.55, this.scale - 0.12); this.slow = 0; this.resize(); } else if (this.avg < 17.3 && this.scale < 1 && this.slow > 14) { this.scale = Math.min(1, this.scale + 0.1); this.slow = 0; this.resize(); } }
+  /** Follows the device: resolution first, then a whole quality level, and creeps back up when there is room. */
+  autoTier = false;
+  private adapt(dt: number) { this.avg = this.avg * 0.97 + Math.min(dt * 1000, 100) * 0.03; this.slow += dt; if (this.slow < 2.5) return; if (this.autoTier && this.avg > 30 && this.scale <= 0.68 && this.q.name !== 'low') { this.slow = 0; this.setTier(this.q.name === 'high' ? 'medium' : 'low'); } else if (this.avg > 24 && this.scale > 0.55) { this.scale = Math.max(0.55, this.scale - 0.12); this.slow = 0; this.resize(); } else if (this.avg < 17.3 && this.scale < 1 && this.slow > 14) { this.scale = Math.min(1, this.scale + 0.1); this.slow = 0; this.resize(); } }
 }
