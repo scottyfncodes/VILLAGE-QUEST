@@ -46,5 +46,6 @@ export class World {
     b.x = c.x + nx * c.c! + nz * c.s!; b.z = c.z - nx * c.s! + nz * c.c!; b.nx = ex * c.c! + ez * c.s!; b.nz = -ex * c.s! + ez * c.c!; b.wall = c;
   }
   /** Shorten the camera boom so walls never swallow the view. */
-  ray(ax: number, ay: number, az: number, bx: number, by: number, bz: number, r = 0.25) { const n = 14; for (let i = 1; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t; if (y < this.groundY(x, z) + r) return (i - 1) / n; for (const c of this.near(x, z)) if (!c.off && !c.soft && c.y0 < y && c.y1 > y && c.y1 - c.y0 > 1.2 && (c.r ?? 9) > 0.7 && this.inside(c, x, z, r * 0.6)) return (i - 1) / n; } return 1; }
+  /** How far you can see from a towards b, 0 to 1. Whatever a is already inside of (a stall, a cart shed) is not in the way. */
+  ray(ax: number, ay: number, az: number, bx: number, by: number, bz: number, r = 0.25) { const n = 14; for (let i = 1; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t; if (y < this.groundY(x, z) + r) return (i - 1) / n; for (const c of this.near(x, z)) if (!c.off && !c.soft && c.y0 < y && c.y1 + r > y && c.y1 - c.y0 > 1.2 && (c.r ?? 9) > 0.7 && this.inside(c, x, z, r * 0.6) && !(c.y0 < ay && c.y1 > ay && this.inside(c, ax, az, 0))) return (i - 1) / n; } return 1; }
 }

@@ -37,6 +37,7 @@ End-to-end tests play the story in a real browser. They need the dev server runn
 ```
 node tests/e2e/play.mjs village cat       # one region, one hero
 SLOW=1 node tests/e2e/play.mjs journey fox  # the whole story on one save, with every pause a player meets
+SLOW=1 node tests/e2e/play.mjs village cat  # also looks at every close-up: whoever is talking must have their face in it
 node tests/e2e/shell.mjs                  # title, hero choice, journal, pause, save and continue
 node tests/e2e/lamps.mjs                  # the lamp garden: flying, glowing, and not being dazzled
 ```
