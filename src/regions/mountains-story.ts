@@ -181,6 +181,6 @@ export class Mountains extends MountainWorld {
     if (!G.flag('troll') && b.z < GORGE - 9.5 && b.z > GORGE - 30 && !this.falling) { this.falling = true; void this.putBack('No, no. Sorry. Song first. Rules.'); return; }
     if (b.y < 22 && Math.abs(b.z - GORGE) < 11 && !this.falling) { this.falling = true; void this.putBack('Got you. Careful. That\'s the bit that\'s missing.'); return; } if (b.grounded && Math.abs(b.z - GORGE) > 11) this.safe = { x: b.x, z: b.z, yaw: G.hero.yaw };
   }
-  private async putBack(line: string) { const G = this.G; G.input.enabled = false; await G.tween(0.35, (k) => { G.e.iris = 1 - k; }); const far = this.safe.z < GORGE; G.placeParty(far ? 0 : 1, far ? -63 : -33, far ? 0 : Math.PI); G.audio.sfx('thud'); if (far) G.placeParty(0, -63, Math.PI); void G.tween(0.5, (k) => { G.e.iris = k; }); if (G.fast) G.e.iris = 1; G.input.enabled = true; this.n.mudge.anim.play('nod'); G.bark('mudge', line); this.falling = false; }
+  private async putBack(line: string) { const G = this.G; G.input.enabled = false; await G.tween(0.35, (k) => { G.e.iris = 1 - k; }); const far = !!G.flag('troll') && this.safe.z < GORGE; G.placeParty(far ? 0 : 1, far ? -63 : -33, far ? 0 : Math.PI); G.audio.sfx('thud'); if (far) G.placeParty(0, -63, Math.PI); void G.tween(0.5, (k) => { G.e.iris = k; }); if (G.fast) G.e.iris = 1; G.input.enabled = true; this.n.mudge.anim.play('nod'); G.bark('mudge', line); this.falling = false; }
   exit() { this.G.audio.space = 0.15; }
 }

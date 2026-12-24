@@ -1,5 +1,6 @@
 /** Over the mountains on a dragon who has read four books about it. */
 import * as THREE from 'three';
+import { IC } from '../ui/dom';
 import { Region } from '../game/region';
 import { MOODS } from '../world/moods';
 import { mat, setShadow, U } from '../core/atmos';
@@ -81,7 +82,7 @@ export class Flight extends Region {
 
   // ---- flying ----
   enter(spawn: string) {
-    const G = this.G; G.mode = 'flight'; this.timed = spawn === 'race'; G.save.spawn = this.timed ? 'race' : 'start'; G.hud.root.classList.add('flying'); G.audio.music('flight'); G.cam.free = 0; this.s = 30; this.camK = 1; for (const h of HEROES) { G.heroes[h].visible = G.joined.includes(h); G.heroes[h].goal = null; } this.place(0); this.cam.copy(this.d.c.root.position).add(V(9, 5, 22)); this.look.copy(this.d.c.root.position); this.update(0.001);
+    const G = this.G; G.mode = 'flight'; this.timed = spawn === 'race'; G.save.spawn = this.timed ? 'race' : 'start'; G.hud.root.classList.add('flying'); G.hud.actB.innerHTML = IC.fire; G.audio.music('flight'); G.cam.free = 0; this.s = 30; this.camK = 1; for (const h of HEROES) { G.heroes[h].visible = G.joined.includes(h); G.heroes[h].goal = null; } this.place(0); this.cam.copy(this.d.c.root.position).add(V(9, 5, 22)); this.look.copy(this.d.c.root.position); this.update(0.001);
     if (!this.timed) { G.learn('places', 'sky', true); G.hud.title('Chapter Three', 'Over the Mountains'); G.tip('Steer with [W] [A] [S] [D]', 'Drag on the left to steer', () => Math.abs(this.ox) > 4 || this.s > 420); void G.wait(9).then(() => G.tip('[Space] to beat her wings', '(jump) to beat her wings', () => this.boost > 0.1 || this.s > 760)); } else G.hud.race.classList.remove('hide');
   }
   exit() { const G = this.G; G.hud.root.classList.remove('flying'); G.hud.race.classList.add('hide'); G.hud.setTip(''); G.unseat(); G.e.streak = 0; G.e.flash = 0; G.flash = 0; }
