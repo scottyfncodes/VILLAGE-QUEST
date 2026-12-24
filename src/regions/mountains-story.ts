@@ -21,6 +21,8 @@ export class Mountains extends MountainWorld {
     const G = this.G; this.spawns = { start: [0, 148, Math.PI], camp: [-15, 99, -2.2], toll: [2.4, 76, Math.PI], troll: [0, -17, Math.PI], bridge: [0, -62, Math.PI], cave: [0, -138, Math.PI] }; await this.world(); await this.cast(); this.ride = new CartRide(G, this.rail, 0, () => this.n.grub); this.g.add(this.ride.cart); this.tollStory(); this.goatStory(); this.muralStory(); this.trollStory(); this.roadside();
     this.mapMarks = [{ x: -22, z: 104, t: 'Camp' }, { x: 2, z: 66, t: 'Goblin Toll' }, { x: 11, z: 29, t: 'Rattlebone Line' }, { x: 26, z: -4, t: 'Painted Hollow', when: () => !!G.flag('see_murals') }, { x: -17, z: -15, t: 'Hester' }, { x: 0, z: -28, t: 'Singing Stones' }, { x: 0, z: -146, t: 'Ember Cave' }];
     ([[6.4, 121, 1], [-28.5, 99, 1], [10.8, 72.6, 5.1], [-4, 57, 1], [26, 41, 1], [7.2, 24.2, 1.6], [24.4, -1.4, 1], [-19.4, -15.5, 4.2], [-9, -30, 1], [0, GORGE, 2.2], [15, -98, 1], [-5, -140, 1]] as const).forEach(([x, z, h], i) => { const y = i === 2 ? 15.6 : i === 7 ? 30.4 : i === 9 ? 32 : this.y(x, z); this.mote('m' + i, x, y + h, z); }); if (!G.flag('troll')) this.motes[9].m.visible = false;
+    // goblin bureaucracy has its own tune, and the Singing Stones are best heard in a hush
+    this.ticks.push(() => { if (G.mode !== 'play' || G.cine) return; const z = G.hero.b.z; G.audio.music(!G.flag('toll') && z > 50 && z < 84 ? 'troll' : !G.flag('troll') && z < -10 && z > -48 ? '' : this.music); });
     G.onMote = () => { if (this.motes.every((m) => m.got) && !G.knows('treasures', 'jar')) { G.learn('treasures', 'jar'); this.campItems.jar.visible = true; } };
   }
   async cast() {

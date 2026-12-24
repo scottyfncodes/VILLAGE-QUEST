@@ -52,7 +52,7 @@ export class Screens {
     if (g.region?.id !== 'village' || !(g.region as { virgin?: boolean }).virgin) { await g.go('village', 'start', { iris: false }); (g.region as { virgin?: boolean }).virgin = true; } this.arrange(false); g.audio.music('title');
     const el = h('div', 'scr title'); const box = h('div'); box.innerHTML = '<h1>Village<span>Quest</span></h1><p>One village. A thousand miles of silence. A fox, a fairy, a unicorn and a cat are about to find out why.</p>'; const row = h('div', 'row'); const on = saved?.flags.intro ? saved : null;
     if (on) { const b = btn('btn', 'Continue', () => void this.resume(on)); b.dataset.first = ''; row.append(b); } row.append(btn(on ? 'btn ghost' : 'btn', on ? 'New adventure' : 'Begin', () => (on ? this.sure(on) : void this.pick())), btn('btn ghost', 'Settings', () => this.settings(() => void this.title2(el)))); box.append(row);
-    if (on) box.append(h('p', 'when', `${esc(REGIONS[on.region]?.t ?? 'The Village')}, with ${esc(on.names[on.hero])}. ${mins(on.played)}.`)); el.append(box, h('div', 'credit', 'by HaveAnApp')); el.lastElementChild!.setAttribute('data-haveanapp', ''); this.titleEl = el; this.open(el, { pause: false });
+    if (on) box.append(h('p', 'when', `${esc(REGIONS[on.region]?.t ?? 'The Village')}, with ${esc(on.names[on.hero])}. ${mins(on.played)}.`)); el.append(box, h('div', 'credit', 'by <a href="https://haveanapp.com" target="_blank" rel="noopener">HaveAnApp</a>')); el.lastElementChild!.setAttribute('data-haveanapp', ''); this.titleEl = el; this.open(el, { pause: false });
   }
   private titleEl: HTMLElement | null = null;
   private title2(el: HTMLElement) { this.open(el, { pause: false }); }

@@ -163,3 +163,4 @@ kbd{font:700 .8em/1 var(--ui);display:inline-grid;place-items:center;min-width:1
 @media (min-width:761px) and (min-height:481px){.pick .hs{margin-bottom:16px}.pick .hb{width:84px}.pick .card p{margin:9px auto 14px;min-height:0}.pick input{font-size:1.8em;padding:7px 12px 9px}}
 @media (max-height:480px){.pick .hs{margin-bottom:8px}.pick .hb{width:54px}.pick .card p{font-size:1.05em}}
 #ui.menu .hud,#ui.menu .skip,#ui.menu .bubs{visibility:hidden}@media (max-width:760px){.grid:not(.four){grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}}
+.credit a{color:inherit;text-decoration:none;padding:12px 0}.credit a:hover{text-decoration:underline}
