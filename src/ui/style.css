@@ -172,3 +172,17 @@ kbd{font:700 .8em/1 var(--ui);display:inline-grid;place-items:center;min-width:1
 #ui.flying .topbtns .rbtn:first-child,#ui.riding .topbtns .rbtn:first-child{display:none}
 #ui.riding .tb.act{display:none}
 .sorry{position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:22px;padding:28px;background:#120f22;color:#fbf0d6;text-align:center;font:20px/1.5 'Alegreya Variable',Georgia,serif}.sorry p{max-width:30em;margin:0;text-wrap:balance}.sorry button{font:22px 'Fondamento',serif;color:#3a2412;background:#ffcf73;border:0;border-radius:99px;padding:12px 26px;cursor:pointer}
+
+/* what somebody can do, the first time you are them */
+.lesson{position:absolute;left:calc(18px + var(--sal));top:calc(34px + var(--sat) + var(--ql,0px));width:min(306px,calc(100vw - 98px));padding:11px 13px 12px;border-radius:17px;color:var(--ink);background:linear-gradient(#fbf1da,#f1e0bb);box-shadow:0 0 0 1.5px var(--edge),0 10px 28px rgba(0,0,0,.36);transition:opacity .3s,transform .35s cubic-bezier(.2,1.3,.4,1)}
+.lesson.hide{transform:translateX(-26px)}
+.lh{display:flex;align-items:center;gap:9px}.lh img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--c);box-shadow:0 0 0 2.5px var(--c)}.lh b{flex:1;font:400 1.22em/1.08 var(--disp)}
+.lx{position:relative;width:26px;height:26px;margin:-6px -3px 0 0;align-self:flex-start;display:grid;place-items:center;opacity:.6}.lx::after{content:'';position:absolute;inset:-9px}.lx svg{width:17px;height:17px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}
+.ls{display:flex;align-items:center;gap:10px;margin-top:9px;font:500 1em/1.2 var(--ui)}.ls span{flex:1}.ls kbd{flex:none}
+.ls .ic{position:relative;flex:none;width:35px;height:35px;border-radius:50%;display:grid;place-items:center;background:#2b2446;box-shadow:inset 0 0 0 2px var(--c);transition:background .3s}.ls .ic svg{width:19px;height:19px;fill:none;stroke:#fff0cf;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}.ls .ic u{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3d4,#e2b768)}
+.ls.got span{color:var(--ink2);opacity:.75}.ls.got .ic,.ls.got kbd{background:var(--leaf);box-shadow:none;color:transparent;position:relative}.ls.got .ic>*{opacity:0}.ls.got .ic::after,.ls.got kbd::after{content:'';position:absolute;left:50%;top:44%;width:6px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:translate(-50%,-50%) rotate(42deg);animation:tick .35s cubic-bezier(.3,1.8,.5,1)}@keyframes tick{from{transform:translate(-50%,-50%) rotate(10deg) scale(.2)}}
+.tb.show::after{content:'';position:absolute;inset:-7px;border-radius:50%;border:3px solid var(--gold);animation:ring 1.25s ease-out infinite}@keyframes ring{from{transform:scale(.88);opacity:1}to{transform:scale(1.3);opacity:0}}
+.lesson:not(.hide)~.tip{opacity:0}
+@media (max-width:760px) and (orientation:portrait){.is-touch .lesson{top:calc(32px + var(--sat) + var(--qh,0px))}}
+@media (min-width:761px),(orientation:landscape){.is-touch .lesson:not(.hide)~.toast{left:calc(340px + var(--sal))}}
+@media (prefers-reduced-motion:reduce){.tb.show::after{animation:none}}
