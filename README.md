@@ -52,6 +52,8 @@ Handy addresses in development: `/?r=mountains&s=troll&h=cat` starts in a region
 - `public/art` journal paintings. `node tools/art.mjs` photographs the running game, `python3 tools/art.py` paints over it.
 - `public/music` the score, written in `tools/music.py` and played through the MuseScore General soundfont (MIT). It all grows from the five notes of the Singing Stones: G D B D G.
 
-There is no server, account or tracking. Everything is made for this game except the fonts (Fondamento, Alegreya, Alegreya Sans; SIL Open Font Licence) and three.js (MIT).
+There is no game server and no account. Visits are counted by HaveAnApp Pulse (the script in `index.html`): page views only, with no cookies, no names and nothing about how anyone plays. Where the visitor's country allows it, a random id in local storage tells a returning browser from a new one. Do Not Track and Global Privacy Control switch all of it off.
+
+Everything is made for this game except the fonts (Fondamento, Alegreya, Alegreya Sans; SIL Open Font Licence) and three.js (MIT).
 
 by [HaveAnApp](https://haveanapp.com)
