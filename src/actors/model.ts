@@ -4,7 +4,7 @@ import { mat, U } from '../core/atmos';
 import { load } from '../core/load';
 
 export interface EyeSpec { bone: string; c: number[]; r: number; iris: string; lid: string; tilt?: number; yaw?: number; slit?: number; lash?: number; mirror?: boolean; white?: string; glow?: number }
-interface Header { name: string; nv: number; ni: number; nf: number; wide: boolean; lo: number[]; ext: number; bones: [string, string | null, number[]][]; eyes?: EyeSpec[]; kind: string; height: number; furLen: number; furTint: number; furRoot?: number }
+interface Header { name: string; nv: number; ni: number; nf: number; wide: boolean; lo: number[]; ext: number; bones: [string, string | null, number[]][]; eyes?: EyeSpec[]; kind: string; height: number; furLen: number; furTint: number; furRoot?: number; /** 'drawn' mouths open by growing; the rest have a jaw */ mouth?: 'drawn' }
 interface Sculpt { h: Header; geo: THREE.BufferGeometry; fur?: THREE.BufferGeometry }
 const cache = new Map<string, Promise<Sculpt>>();
 

@@ -36,7 +36,7 @@ def deer(name,S=1.,coat='#B5794C',back='#8E5633',cream='#F6E6CC',antlers=False,s
     g.ell('hUL',(.105,.68,-.25),(.082,.155,.135),coat,sym=True,k=.08); g.chain(['hUL','hLL','hPL'],legH+[(.12,.05,-.31)],[.085*legR,.052*legR,.035*legR,.036],coat,sym=True,k=.06)
     g.cone('fPL',(.112,.055,.262),(.112,.03,.285),.040,.043,K,sym=True,k=.015,fur=0); g.cone('hPL',(.12,.055,-.31),(.12,.03,-.288),.040,.043,K,sym=True,k=.015,fur=0)
     g.cone('tail1',(0,.87,-.42),(0,.80,-.56),.048,.028,cream,k=.04,fur=1)
-    j=m.group('jaw',.007,350,k=.03); j.cone('jaw',(0,1.128,.52),(0,1.118,.615),.040,.028,cream); j.paint=lambda v,n,c,f:(mix(c,'#8E3B3F',ss(.6,.9,n[:,1])),f)
+    m.jaw((0,1.128,.52),(0,1.108,.652),.046,.033,cream); m.lips(g,[(0,1.120,.708),(.020,1.110,.692),(.044,1.110,.640),(.064,1.126,.580),(.086,1.154,.545)],r=.0055,philtrum=(0,1.144,.714))
     n=m.group('nose',.004,300,gloss=.8); n.ell('head',(0,1.165,.703),(.034,.024,.018),'#2C1D1E')
     if antlers:
         a=m.group('antler',.010,3600,k=.018); A='#CDB48C'
@@ -83,6 +83,7 @@ def coyote():
     g.chain([f'tail{i}' for i in range(1,6)],tail+[(0,.34,-1.04)],[.045,.075,.095,.095,.070,.012],O,k=.06)
     e=m.group('earin',.007,500,k=.02); e.cone('earL',(.087,1.025,.408),(.143,1.215,.372),.036,.006,'#D9A98E',sym=True,flat=((.18,0,1),.22))
     j=m.group('jaw',.0065,500,k=.02); j.cone('jaw',(0,.850,.47),(0,.838,.665),.044,.019,W); j.cone('jaw',(.018,.848,.655),(.020,.872,.660),.006,.002,'#FFFDF2',sym=True,k=.002); j.paint=lambda v,n,c,f:(mix(c,'#8E3B3F',ss(.6,.9,n[:,1])*(v[:,1]<.862)),f)
+    m.lips(g,[(0,.846,.728),(.018,.838,.695),(.036,.840,.620),(.056,.853,.540),(.084,.878,.480)],philtrum=(0,.868,.738))
     n=m.group('nose',.004,400,gloss=.9); n.ell('head',(0,.885,.742),(.025,.020,.020),'#241A1C')
     s=m.group('napkin',.0065,4200,k=.022); N='#FBF7EE'
     s.tor('neck',(0,.715,.315),.128,.028,N,rot=(-34,0,0),sc=(1.04,1.2,1.12)); s.cone('chest',(0,.690,.430),(0,.425,.415),.125,.040,N,flat=((0,.16,1),.20)); s.ell('neck',(.0,.795,.205),(.055,.028,.028),N); s.cone('neck',(.03,.800,.195),(.115,.835,.140),.022,.028,N,sym=True,flat=((0,0,1),.4))
@@ -112,7 +113,7 @@ def skunk():
         t.paint=kn
         bw=m.group('bow',.006,700,k=.008); bw.cone('chest',(0,hy+.325,.150),(.062,hy+.335,.150),.010,.032,'#B8433A',sym=True,flat=((0,0,1),.5)); bw.ell('chest',(0,hy+.325,.156),(.016,.016,.014),'#D9564A')
         q=m.group('collar',.008,900,k=.02); q.tor('chest',(0,hy+.345,.012),.098,.024,'#C98A3A',sc=(1,1,1)); q.paint=lambda v,n,c,f:(c*(.85+.18*np.sin(np.arctan2(v[:,0],v[:,2])*44))[:,None],f)
-    folk('skunk',fur=B,belly='#9A92AA',dark='#1E1A26',ears='small',snout='wide',cloth='coat',c1='#6E7A3E',c2='#E9D9B4',tail='stub',nose='#E08A92',eye='#8FB23C',girth=1.12,legs=.18,paint=p,furLen=.036,headS=1.16,eyeR=.052,lid='#6A6282',extra=extra)
+    folk('skunk',lip='#17131E',whisk='#F4EEF8',cheek='#B87A9A',fur=B,belly='#9A92AA',dark='#1E1A26',ears='small',snout='wide',cloth='coat',c1='#6E7A3E',c2='#E9D9B4',tail='stub',nose='#E08A92',eye='#8FB23C',girth=1.12,legs=.18,paint=p,furLen=.036,headS=1.16,eyeR=.052,lid='#6A6282',extra=extra)
 
 def vesper():
     def extra(m):
@@ -145,14 +146,14 @@ def hush():
         if abs(d[0]-.16)>.03 or P[1]<.5 or (P[1]>4.1 and P[2]>1.0) or any(np.linalg.norm(P-s)<.32 for s in seen): continue
         r=.020+.032*rng.random()**3; ds=[abs(k.dist(P[None])[0]) for k in parts]; b=parts[int(np.argmin(ds))].bone; st.ell(b,P,r,'#FFF6DA' if cnt%4 else '#BFD6FF',k=0); seen.append(P); cnt+=1
     # no nose. This turns out to matter a great deal to somebody
-    mo=m.group('mouth',.018,300,k=.02); mo.ell('jaw',(0,4.33,1.80),(.26,.045,.09),'#0E1026')
+    m.tr=.05; m.meta['mouth']='drawn'; m.gape(g,(0,4.42,1.9),.27,.25,lip='#080A1C',r=.034,inside='#0B0D22',tongue='#7A6AC0')
     # the snuffer: a little brass bell on a very long pole
     s=m.group('snuffer',.028,1700,gloss=.8,k=.02); B='#C79A4A'; s.cone('aHR',(-1.62,.30,2.25),(-1.62,5.6,2.75),.055,.045,'#6E4A34'); s.cone('aHR',(-1.62,5.55,2.75),(-1.62,5.75,2.95),.05,.05,B); s.cone('aHR',(-1.62,5.72,2.95),(-1.62,5.22,3.15),.09,.32,B); s.ell('aHR',(-1.62,5.10,3.2),(.30,.16,.30),B,cut=True,k=.01); s.ell('aHR',(-1.62,5.80,2.92),(.09,.09,.09),B)
     m.eye('head',(.62,4.98,1.42),.44,iris='#C9DBFF',white='#141A44',lash=.4,tilt=-.12,yaw=.34,lid='#2A2C70',glow=.75); m.meta.update(kind='biped',height=6.4,furLen=.34,furTint=1.25,furRoot=.62); m.bake(OUT)
 
 # Three neighbours who do not speak to one another.
-def conker(): folk('conker',fur='#A8472A',belly='#FFEFD8',dark='#6E3020',ears='tuft',cloth='coat',c1='#2F6B52',c2='#F2C24A',tail='bush',hat='cap',eye='#4A6B2A',furLen=.042,legs=.20)
-def tuffet(): folk('tuffet',fur='#EADCC6',belly='#FFFFFF',dark='#C9A98C',ears='long',cloth='dress',c1='#8C5A9C',c2='#FFF1D4',hat=None,tail='puff',eye='#5A3A6A',girth=1.22,legs=.18,furLen=.036)
+def conker(): folk('conker',teeth=True,fur='#A8472A',belly='#FFEFD8',dark='#6E3020',ears='tuft',cloth='coat',c1='#2F6B52',c2='#F2C24A',tail='bush',hat='cap',eye='#4A6B2A',furLen=.042,legs=.20)
+def tuffet(): folk('tuffet',teeth=True,whisk='#8A6E5A',fur='#EADCC6',belly='#FFFFFF',dark='#C9A98C',ears='long',cloth='dress',c1='#8C5A9C',c2='#FFF1D4',hat=None,tail='puff',eye='#5A3A6A',girth=1.22,legs=.18,furLen=.036)
 def nod():
     def p(v,n,c):
         x,y,z=v.T; b=ss(.4,.8,np.sin(y*60+np.abs(x)*20))*(y<-.18)*(z>0)*.5; return mix(c,'#8A8494',b)
