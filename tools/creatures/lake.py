@@ -96,7 +96,7 @@ def mer(name,skin,skin2,tail,tail2,belly,fin,hairC,hairT,tunic,trim,iris,male=Fa
     def hp(v,n,c,f):
         r=np.sin(v[:,0]*70+v[:,1]*18+noise3(v,9,2)*5)*.5+.5; c=mix(c,hairT,ss(1.72,1.18,v[:,1]-.6*np.maximum(0,-v[:,2]-.2))*.95); return mix(c,'#FFFFFF',ss(.62,1.,r)*.16),f*0
     hr.paint=hp; extra(Warp(m,hc,H),Warp(hr,hc,H),1.,lambda *p:p,hairC,fin)
-    mo=m.group('mouth',.003,200,k=.004); y0=1.72-.108*H; mo.ell('jaw',hc(0,1.612,.168),(.030*H,.018*H,.018*H),'#8C3F58'); mo.ell('jaw',hc(0,1.634,.176),(.05*H,.020*H,.04*H),'#8C3F58',cut=True,k=.002)
+    m.meta['mouth']='drawn'; m.gape(g,hc(0,1.618,.19),.035*H,.033*H,lip=skin2 if male else '#8C3050')
     m.eye('head',hc(.064,1.712,.140),eyeR*H,iris=iris,lash=.5 if male else 1.5,yaw=.31,lid=lid or skin2,tilt=.02,white='#FBFFFB',glow=.22); m.meta.update(kind='mer',height=1.95,furLen=0); m.bake(OUT)
 
 def lock(h,sx,pts,r,c): h.chain(['head','hair1','hair2','hair3'],[(sx*x,y,z) for x,y,z in pts],r,c,k=.03)
@@ -191,6 +191,7 @@ def turtle():
     def sp(v,n,c,f):
         q=noise3(v,3.4,3); w=noise3(v,6.,7); c=mix(c,SD,ss(.46,.56,q)*.85*(1-ss(.4,-.4,n[:,1])*.8)); c=mix(c,'#A9BC84',ss(.60,.72,w)*.55*(n[:,1]>0)); c=mix(c,BE,ss(-.2,-.8,n[:,1])*.7); return mix(c,'#2C3A2C',ss(.045,.0,np.abs(np.hypot(v[:,1]-1.62,0)-.02*np.sin(v[:,0]*8)))*(v[:,2]>4.62)*.8),f*0
     g.paint=sp
+    m.bone('gape','head',(0,1.6,5.4)); m.gape(g,(0,1.60,5.5),.25,.20,lip='#1F2A20',r=.024,bone='gape',sink=.05,line=[(0,1.60,5.5),(.12,1.595,5.40),(.24,1.62,5.25),(.36,1.67,5.08),(.46,1.73,4.90),(.55,1.80,4.74),(.62,1.90,4.60)])
     s=m.group('shell',.075,13000,k=.22,gloss=.30); s.ell('hips',(0,1.42,-.05),(2.75,1.62,3.25),SH); s.ell('hips',(0,-.10,0),(4.,1.30,4.6),SH,cut=True,k=.25); s.tor('hips',(0,1.36,-.05),2.72,.20,SH,sc=(1,1,1.18),k=.35)
     cs=[(0,z) for z in (-2.1,-.8,.55,1.85)]+[(x*k,z) for k in (1,-1) for x,z in ((1.35,-1.55),(1.55,-.1),(1.35,1.3))]
     for x,z in cs: y=1.42+1.62*np.sqrt(max(0.,1-(x/2.75)**2-((z+.05)/3.25)**2)); s.ell('hips',(x*.98,y-.16,z),(.78,.34,.74),SH,k=.30)

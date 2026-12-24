@@ -16,6 +16,7 @@ export class Engine {
   renderer: THREE.WebGLRenderer; scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(50, 1, 0.12, 2200);
   sun = new THREE.DirectionalLight(0xffffff, 1); sky = new Sky(); q: Quality; lamps: Lamp[] = []; focus = new THREE.Vector3();
   shadowSpan = 38; time = 0; mood!: Mood; scale = 1; private avg = 16; private slow = 0; autoScale = true;
+  /** A close-up can be stopped down a little when the sun is full in somebody's face. */ stop = 1;
   grade = { exposure: 1, sat: 1, tint: new THREE.Color(1, 1, 1), shade: new THREE.Color(0, 0, 0), bloom: 0.5, rays: 0.5, vig: 0.3 };
   /** 1 = fully open. The storybook iris closes to 0 between scenes. */
   iris = 1; fade = 0; dof = 0; dofDist = 5; flash = 0; letter = 0; underwater = 0; streak = 0;
@@ -94,7 +95,7 @@ export class Engine {
     // blur levels double as the depth-of-field source, so keep level 0/1 before the bloom upsample adds to them
     for (let i = this.chain.length - 1; i > 2; i--) { m.up.uniforms.t.value = this.chain[i].texture; m.up.uniforms.px.value.set(1 / this.chain[i].width, 1 / this.chain[i].height); m.up.uniforms.k.value = 0.85; this.pass('up', this.chain[i - 1]); }
     const u = m.comp.uniforms; u.t.value = this.rt.texture; u.bl.value = this.chain[2].texture; u.half1.value = this.chain[0].texture; u.half2.value = this.chain[1].texture; u.ry.value = this.ray[0].texture; u.dep.value = this.rt.depthTexture; const g = this.grade;
-    u.bloom.value = g.bloom; u.rays.value = rays; u.sunCol.value.copy(U.uSunCol.value); u.expo.value = g.exposure; u.sat_.value = g.sat; u.tint.value.copy(g.tint); u.shade.value.copy(g.shade); u.vig.value = g.vig; u.asp.value = cam.aspect; u.iris.value = this.iris; u.fade.value = this.fade; u.dof.value = this.dof; u.dofD.value = this.dofDist; u.nf.value.set(cam.near, cam.far); u.flash.value = this.flash; u.time.value = this.time; u.under.value = this.underwater; u.streak.value = this.streak;
+    u.bloom.value = g.bloom; u.rays.value = rays; u.sunCol.value.copy(U.uSunCol.value); u.expo.value = g.exposure * this.stop; u.sat_.value = g.sat; u.tint.value.copy(g.tint); u.shade.value.copy(g.shade); u.vig.value = g.vig; u.asp.value = cam.aspect; u.iris.value = this.iris; u.fade.value = this.fade; u.dof.value = this.dof; u.dofD.value = this.dofDist; u.nf.value.set(cam.near, cam.far); u.flash.value = this.flash; u.time.value = this.time; u.under.value = this.underwater; u.streak.value = this.streak;
     this.pass('comp', null);
     if (this.autoScale) this.adapt(dt);
   }

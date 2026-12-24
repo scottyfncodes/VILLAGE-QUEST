@@ -77,7 +77,7 @@ MX = V(-1, 1, 1)
 
 class Group:
     def __init__(s, m, name, res, tris, gloss=0., glow=0., paint=None, k=.05, wsoft=None, sheen=0.):
-        s.m=m; s.name=name; s.res=res; s.tris=tris; s.gloss=gloss; s.glow=glow; s.paint=paint; s.parts=[]; s.cuts=[]; s.k=k; s.wsoft=wsoft; s.fur=0; s.sheen=sheen
+        s.m=m; s.name=name; s.res=res; s.tris=tris; s.gloss=gloss; s.glow=glow; s.paint=paint; s.parts=[]; s.cuts=[]; s.k=k; s.wsoft=wsoft; s.fur=0; s.sheen=sheen; s.trim=None
     def _add(s, kind, bone, color, k, fur, sym, **d):
         k = s.k if k is None else k; fur = s.fur if fur is None else fur
         p = Part(kind, bone, hexc(color), k, fur, d); (s.cuts if d.get('cut') else s.parts).append(p)
@@ -140,7 +140,7 @@ class Group:
         return (g / np.maximum(np.linalg.norm(g, axis=-1, keepdims=True), 1e-6)).astype(F), s.field(v)
 
 class Model:
-    def __init__(s, name, scale=1.): s.name=name; s.bones=[]; s.bi={}; s.groups=[]; s.raw=[]; s.meta={}; s.scale=scale; s.soft=.035
+    def __init__(s, name, scale=1.): s.name=name; s.bones=[]; s.bi={}; s.groups=[]; s.raw=[]; s.meta={}; s.scale=scale; s.soft=.035; s.tr=.007
     def bone(s, name, parent, pos, sym=False):
         s.bi[name] = len(s.bones); s.bones.append([name, parent, [float(x) for x in pos]])
         if sym: s.bone(swapLR(name), swapLR(parent), (-pos[0], pos[1], pos[2]))
@@ -149,6 +149,43 @@ class Model:
         """Eyes are drawn by a dedicated shader in-game; here we only record where they sit."""
         s.meta.setdefault('eyes', []).append(dict(bone=bone, c=list(map(float, c)), r=float(r), **k))
         if sym: s.meta['eyes'].append(dict(bone=swapLR(bone), c=[-float(c[0]), float(c[1]), float(c[2])], r=float(r), mirror=True, **k))
+    def slide(s, g, P, lift=0.):
+        """Slip points onto the surface of a group (or a little way off it)."""
+        P = np.array(P, F)
+        for _ in range(14): n, d = g.normal(P); P = (P - n*(d + lift)[:, None]).astype(F)
+        return P
+    def lips(s, g, pts, r=.0045, col='#3A2229', philtrum=None, corner=.55, bones=True):
+        """The line of a closed mouth, drawn on the face itself: `pts` run from the middle to one corner and are
+        mirrored. They are guesses; each is slid onto the surface of `g`, and the fur is kept trimmed around them.
+        The last stretch hangs from a small bone at each corner, so that a mouth can turn up or down."""
+        P = np.array(pts, F); t = np.linspace(0, len(P)-1, 11); i = np.clip(t.astype(int), 0, len(P)-2); u = (t-i)[:, None]
+        a, b, c, d = P[np.maximum(i-1, 0)], P[i], P[i+1], P[np.minimum(i+2, len(P)-1)]
+        Q = s.slide(g, .5*(2*b + (c-a)*u + (2*a-5*b+4*c-d)*u*u + (3*b-a-3*c+d)*u*u*u)); bones and s.bone('lipL', 'head', Q[-1], sym=True)
+        k = s.group('lips', r*.62, 900, k=r*.5, gloss=.15); trim = [Q, Q*MX]
+        for j in range(10): k.cone('lipL' if bones and j/10 >= corner else 'head', Q[j], Q[j+1], r*(1 if j < 8 else .8), r*(1 if j < 7 else .72), col, sym=True)
+        if philtrum:
+            f = s.slide(g, np.linspace(np.array(philtrum, F), Q[0], 5)); trim.append(f)
+            for j in range(4): k.cone('head', f[j], f[j+1], r*.8, r*.8, col)
+        g.trim = np.concatenate(trim); return Q
+    def jaw(s, a, b, r1, r2, col, res=.0065):
+        """A lower jaw that shows a tongue and the inside of a mouth when it swings."""
+        j = s.group('jaw', res, 800, k=.03)
+        if not r2:   # a chin rather than a jaw: `b` is how big it is, `r1` how wide the tongue
+            j.ell('jaw', a, b, col); t = s.group('maw', res, 420, k=.01, gloss=.25); t.ell('head', V(*a)+V(0, b[1], .002), (b[0]*.94, b[1], b[2]*.92), '#6E2230'); t.ell('jaw', V(*a)+V(0, b[1]*.72, b[2]*.2), (r1, b[1]*.42, b[2]*.62), '#E77C84')
+            z = a[2]+b[2]*.62; j.paint = lambda v, n, c, f: (mix(c, '#8E3340', ss(.62, .88, n[:, 1])), f*(v[:, 2] < z)); return
+        j.cone('jaw', a, b, r1, r2, col); j.paint = lambda v, n, c, f: (mix(c, '#8E3340', ss(.62, .88, n[:, 1])), f)
+        t = s.group('maw', res, 420, k=.01, gloss=.25); t.cone('head', V(*a)+V(0, r1*.45, 0), V(*b)+V(0, r2*.7, -.004), r1*.84, r2*.84, '#6E2230'); t.ell('jaw', V(*b)+V(0, r2*.80, -r2*.3), (r2*.62, r2*.34, r2*1.2), '#E77C84')
+    def gape(s, g, at, w, h, lip='#7A3046', r=None, bone='jaw', inside='#4A0F20', tongue='#E2707F', line=None, sink=0.):
+        """A small drawn mouth for faces without a muzzle: a smile, and an opening that hangs from it. The bone sits on
+        the line of the lips, so scaling it to nothing shuts the mouth."""
+        c = s.slide(g, [at])[0]; s.bones[s.bi[bone]][2] = [float(x) for x in c]; k = s.group('gape', w*.085, 700, k=h*.06, gloss=.2); c = c-V(0, 0, sink)
+        k.ell(bone, c+V(0, -h*.22, -w*.16), (w, h*1.1, w*.46), inside); k.ell(bone, c+V(0, h*1.0, 0), (w*2, h, w*2), inside, cut=True, k=h*.06); k.ell(bone, c+V(0, -h*1.02, w*.12), (w*.50, h*.26, w*.24), tongue)
+        x, y, z = c+V(0, 0, sink); s.lips(g, line or [(0, y, z), (w*.55, y-h*.08, z), (w*1.0, y+h*.10, z-w*.15), (w*1.34, y+h*.48, z-w*.35)], r=r or w*.115, col=lip, corner=.5)
+    def whiskers(s, bone, x, y, z, reach, col='#FFFDF4', w=.0024):
+        for sx in (1, -1):
+            for a in (.10, .0, -.10):
+                p0 = V(sx*x, y+a*.12, z); p1 = V(sx*(x+reach), y+.006+a*.62, z-.035); up = V(0, w, 0)
+                s.sheet([p0-up, p0+up, p1], [[0,1,2]], [hexc(col)]*3, [{bone:1}]*3)
     def sheet(s, v, f, col, weights, n=None, glow=0., gloss=0., double=True):
         """A raw surface (wing membranes, hair cards): weights = list of {bone: w} per vertex."""
         s.raw.append((np.array(v, F), np.array(f, np.int32), np.array(col, F), weights, n, glow, gloss, double))
@@ -162,6 +199,7 @@ class Model:
             w = np.exp(-(ds - ds.min(-1, keepdims=True)) / (soft*.55)); w /= w.sum(-1, keepdims=True)
             cols = np.stack([p.color for p in g.parts]); col = w @ cols; fur = w @ np.array([p.fur for p in g.parts], F)
             if g.paint: col, fur = g.paint(v, n, col, fur)
+            if g.trim is not None: fur = fur * ss(.0, 1., np.clip((np.linalg.norm(v[:, None] - g.trim[None], axis=-1).min(1) - s.tr) / (s.tr*3), 0, 1))
             wb = np.exp(-(ds - ds.min(-1, keepdims=True)) / soft); B = np.zeros((nv, len(s.bones)), F)
             for i, p in enumerate(g.parts):
                 if isinstance(p.bone, tuple):   # blend from first to second bone along the part
