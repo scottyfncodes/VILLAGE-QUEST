@@ -55,7 +55,7 @@ export class Creature {
       this.shells = new THREE.SkinnedMesh(g as any, fm); this.shells.bind(sk, new THREE.Matrix4()); this.shells.receiveShadow = true; this.shells.castShadow = false; this.root.add(this.shells);
       const at = new THREE.Vector3(); this.shells.onBeforeRender = (_r, _s, cam) => { const d = at.setFromMatrixPosition(this.root.matrixWorld).distanceTo(cam.position) * Math.tan((cam as THREE.PerspectiveCamera).fov * 0.00873) / 0.466 / Math.max(0.6, s.h.height); g.instanceCount = d < 8 ? shells : Math.max(d < 26 ? 2 : 1, Math.ceil(shells * (d < 14 ? 0.62 : d < 26 ? 0.4 : 0.2))); };
     }
-    const reach = s.h.kind === 'dragon' ? 14 : s.h.height * 1.9; for (const q of [this.body, this.shells]) if (q) { q.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, s.h.height * 0.5, 0), reach); q.frustumCulled = true; }
+    const reach = s.h.kind === 'dragon' ? 14 : s.h.kind === 'turtle' ? 8 : s.h.height * 1.9; for (const q of [this.body, this.shells]) if (q) { q.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, s.h.height * 0.5, 0), reach); q.frustumCulled = true; }
     for (const e of s.h.eyes ?? []) this.addEye(e);
     this.root.traverse((o) => { if ((o as THREE.Bone).isBone) this.restRot.set(o.name, o.quaternion.clone()); });
   }

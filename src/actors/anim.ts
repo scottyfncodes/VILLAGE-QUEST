@@ -41,17 +41,17 @@ export abstract class Animator {
 
 /** Four legs: fox, cat, unicorn and other quadrupeds. Proportions come from the skeleton itself. */
 export class QuadAnim extends Animator {
-  heavy = 0; private tail = [0, 0]; private lean = 0;
+  heavy = 0; /** cats do not swim so much as argue with the water */ frantic = false; private paddle = 0; private tail = [0, 0]; private lean = 0;
   protected pose(dt: number) {
     const B = this.c.rest, H = B.hips.y, sp = this.speed, t = this.t; const heavy = this.heavy;
     const gallop = ss(4.2, 6.5, sp / (H * 2.1)), walk = clamp(sp / (H * 1.6)); const stride = lerp(H * 2.6, H * 6.2, gallop); if (this.grounded) this.phase = (this.phase + (sp / stride) * dt) % 1;
-    const ph = this.phase * TAU; const air = this.blend('air', !this.grounded, dt, 12), sit = this.blend('sit', this.state === 'sit', dt, 6), sneak = this.blend('sneak', this.state === 'sneak', dt, 9), climb = this.blend('climb', this.state === 'climb', dt, 12), lie = this.blend('lie', this.state === 'sleep' || this.state === 'lie', dt, 5), ride = this.blend('ride', this.state === 'ride', dt, 8);
-    const amp = walk * (1 - sit) * (1 - lie) * (1 - air * 0.8), br = Math.sin(t * 2.1 + this.phase) * 0.5 + 0.5;
+    const ph = this.phase * TAU; const air = this.blend('air', !this.grounded, dt, 12), sit = this.blend('sit', this.state === 'sit', dt, 6), sneak = this.blend('sneak', this.state === 'sneak', dt, 9), climb = this.blend('climb', this.state === 'climb', dt, 12), lie = this.blend('lie', this.state === 'sleep' || this.state === 'lie', dt, 5), ride = this.blend('ride', this.state === 'ride', dt, 8), swim = this.blend('swim', this.state === 'swim', dt, 5);
+    const pad = (this.paddle += dt * lerp(1.5, this.frantic ? 9.5 : 5.2, clamp(sp / 5))); const amp = walk * (1 - sit) * (1 - lie) * (1 - air * 0.8) * (1 - swim), br = Math.sin(t * 2.1 + this.phase) * 0.5 + 0.5;
     const gb = Math.sin(ph) * gallop * amp, bob = (Math.abs(Math.sin(ph * 2)) * 0.02 * (1 - gallop) + (Math.sin(ph + 0.6) * 0.5 + 0.5) * 0.13 * gallop) * H * 2 * amp;
     this.lean = damp(this.lean, clamp(this.tq * 0.06, -0.3, 0.3) * walk, 7, dt);
     // body
     this.p('hips', 0, bob + br * 0.006 - H * (0.20 * sneak + 0.42 * sit + 0.58 * lie + 0.48 * ride), -H * 0.18 * sit);
-    this.r('hips', gb * 0.16 - sit * 0.62 + air * clamp(-this.vy * 0.045, -0.5, 0.45) - climb * 1.25 + this.slope * (1 - air), 0, -this.lean * 0.6);
+    this.r('hips', gb * 0.16 - sit * 0.62 + air * clamp(-this.vy * 0.045, -0.5, 0.45) - climb * 1.25 + this.slope * (1 - air) + swim * Math.sin(pad * 0.5) * 0.05, 0, -this.lean * 0.6 + swim * (Math.sin(pad * 0.5 + 1) * 0.05 - clamp(this.tq * 0.12, -0.45, 0.45)));
     this.r('spine', -gb * 0.22 + sit * 0.12, this.lean * 0.5, 0); this.r('chest', -gb * 0.12 + sit * 0.22 - br * 0.018, this.lean * 0.5, 0);
     // legs: phase offsets blend from trot/walk to gallop
     const leg = (n: string, front: boolean, off: number, goff: number) => {
@@ -59,6 +59,7 @@ export class QuadAnim extends Animator {
       let u = -sw * A * amp, l = front ? -lift * 1.1 * amp : lift * 0.95 * amp, w = front ? lift * 0.7 * amp : -lift * 0.7 * amp;
       if (front) { u += crouch * 0.75 - air * 0.55 - sit * 0.28 - climb * (0.6 + Math.sin(t * 11 + off * TAU) * 0.6); l += -crouch * 1.55 + air * -0.7 + sit * 0.0; w += crouch * 0.8 + lie * 0.35; l = Math.min(l, 0); l = -l * -1; }
       else { u += -crouch * 0.75 + air * 0.45 - sit * 0.55 - climb * Math.sin(t * 11 + off * TAU) * 0.5; l += crouch * 1.45 + sit * 1.55 + air * 0.5; w += -crouch * 0.75 - sit * 0.42; }
+      if (swim > 0.001) { const q = pad + off * TAU, k = 0.35 + clamp(sp / 4) * 0.65; if (front) { u += swim * (-0.55 + Math.sin(q) * 0.62 * k); l += swim * (-0.75 - Math.cos(q) * 0.55 * k); w += swim * (0.35 - Math.cos(q) * 0.4 * k); } else { u += swim * (0.42 + Math.sin(q) * 0.55 * k); l += swim * (0.55 + Math.cos(q) * 0.45 * k); w += swim * (-0.45 + Math.cos(q) * 0.3 * k); } }
       this.r(n[0] + 'U' + n[1], -u * -1, 0, 0); this.r(n[0] + 'L' + n[1], front ? -l : l, 0, 0); this.r(n[0] + 'P' + n[1], front ? -w : w, 0, 0);
     };
     leg('fL', true, 0, 0); leg('fR', true, 0.5, 0.12); leg('hL', false, 0.72, 0.52); leg('hR', false, 0.22, 0.62);
@@ -67,11 +68,11 @@ export class QuadAnim extends Animator {
     let hx = this.lp - nod, hy = this.ly, hz = Math.sin(t * 0.6 + this.phase * 5) * 0.05 + (this.emotion === 'surprised' ? 0.12 : 0);
     if (on === 'nod') hx += Math.sin(o * 18) * 0.28 * env; if (on === 'shake') hy += Math.sin(o * 22) * 0.4 * env; if (on === 'bow') hx += env * 0.7; if (on === 'horn') { hx += env * 0.75; this.r('hips', env * 0.1); } if (on === 'howl') hx -= env * 0.7;
     this.r('neck', hx * 0.4 + sneak * 0.35 + sit * 0.2 - climb * 0.3 + (this.emotion === 'sad' ? 0.18 : 0) + lie * 0.5, hy * 0.4, 0);
-    this.r('head', hx * 0.6 - sneak * 0.3 + sit * 0.12 + climb * 0.8 + lie * 0.25 - this.slope * 0.6, hy * 0.6, hz + this.lean * 0.5); this.r('jaw', this.mouth() * 0.42 + (this.emotion === 'surprised' ? 0.2 : 0));
+    this.r('head', hx * 0.6 - swim * 0.12 - sneak * 0.3 + sit * 0.12 + climb * 0.8 + lie * 0.25 - this.slope * 0.6, hy * 0.6, hz + this.lean * 0.5); this.r('jaw', this.mouth() * 0.42 + (this.emotion === 'surprised' ? 0.2 : 0));
     // ears flick, tail follows through
     const tw = Math.pow(Math.max(0, Math.sin(t * 1.7 + this.phase * 20)), 24) * 0.5, ea = this.f[3]; for (const s of ['L', 'R']) { const k = s === 'L' ? 1 : -1; this.r('ear' + s, -ea * 0.25 + gallop * amp * -0.5 + (s === 'L' ? tw : 0) - air * 0.3, 0, k * (-ea * 0.32 + 0.02) - k * gallop * amp * 0.25); }
     const wag = this.emotion === 'happy' ? 0.42 : this.emotion === 'cross' ? 0.3 : 0.17, ws = this.emotion === 'happy' ? 7.5 : 1.8; this.tail[0] = damp(this.tail[0], clamp(-this.tq * 0.18, -0.6, 0.6), 5, dt); this.tail[1] = damp(this.tail[1], clamp(this.vy * 0.06, -0.6, 0.6) * air + (ea > 0 ? -0.15 : ea * -0.35) + gallop * amp * 0.35 - (sit + lie) * 0.05, 5, dt);
-    for (let i = 1; i <= 5; i++) this.r('tail' + i, this.tail[1] * 0.4 + Math.sin(t * 1.1 - i * 0.6) * 0.035 + sit * (i === 1 ? 0.55 : 0), this.tail[0] * 0.4 + Math.sin(t * ws - i * 0.75 + ph * 0) * wag * 0.32 + (sit + lie) * 0.28, 0);
+    for (let i = 1; i <= 5; i++) this.r('tail' + i, this.tail[1] * 0.4 + swim * (i === 1 ? 0.5 : 0) + swim * Math.sin(pad * 0.6 - i * 0.7) * 0.13 + Math.sin(t * 1.1 - i * 0.6) * 0.035 + sit * (i === 1 ? 0.55 : 0), this.tail[0] * 0.4 + Math.sin(t * ws - i * 0.75 + ph * 0) * wag * 0.32 + (sit + lie) * 0.28, 0);
     for (const [b, a] of [['mane1', 0.05], ['mane2', 0.04], ['bagL', 0.05], ['bagR', 0.05]] as const) this.r(b, Math.sin(t * 2.3 + ph) * a * (0.4 + amp) + gb * a * 2, 0, Math.sin(t * 1.7 + ph) * a * (0.5 + amp * 2));
     if (on === 'hop' || on === 'pounce') { this.p('hips', 0, env * H * 0.55, 0); this.r('hips', Math.cos((1 - o) * Math.PI) * -0.3 * (o > 0 ? 1 : 0)); }
   }
@@ -81,12 +82,12 @@ export class QuadAnim extends Animator {
 export class FairyAnim extends Animator {
   private lean = 0; private fw = 0; fly = 1;
   protected pose(dt: number) {
-    const t = this.t, sp = this.speed; const fl = (this.fly = damp(this.fly, this.grounded && sp < 0.4 && this.state !== 'hover' ? 0.35 : 1, 4, dt)); this.fw = damp(this.fw, clamp(sp * 0.14, 0, 0.95), 5, dt); this.lean = damp(this.lean, clamp(this.tq * 0.1, -0.5, 0.5), 6, dt); const sit = this.blend('sit', this.state === 'sit' || this.state === 'ride', dt, 6), up = this.blend('up', this.vy > 0.5, dt, 7);
+    const t = this.t, sp = this.speed; const fl = (this.fly = damp(this.fly, this.grounded && sp < 0.4 && this.state !== 'hover' ? 0.35 : 1, 4, dt)); this.fw = damp(this.fw, clamp(sp * 0.14, 0, 0.95), 5, dt); this.lean = damp(this.lean, clamp(this.tq * 0.1, -0.5, 0.5), 6, dt); const sit = this.blend('sit', this.state === 'sit' || this.state === 'ride', dt, 6), swim = this.blend('swim', this.state === 'swim', dt, 5), up = this.blend('up', this.vy > 0.5, dt, 7) * (1 - swim);
     const o = this.one, on = this.oneName, env = Math.sin(Math.min(1, 1 - o) * Math.PI) * (o > 0 ? 1 : 0); const spin = on === 'cast' ? (1 - o) * (o > 0 ? TAU : 0) * 1 : 0;
-    this.p('hips', 0, 0.16 + Math.sin(t * 2.4) * 0.05 * fl + env * (on === 'hop' ? 0.3 : 0.12), 0); this.r('hips', this.fw * 0.95 - up * 0.2, spin * ss(0, 1, 1), -this.lean); this.r('spine', -0.06 * fl - this.fw * 0.25, 0, Math.sin(t * 2.4) * 0.03); this.r('chest', -this.fw * 0.25, 0, 0);
-    const beat = Math.sin(t * lerp(26, 62, clamp(up + this.fw + 0.25 * fl))) * lerp(0.35, 0.62, fl); for (const s of ['L', 'R']) { const k = s === 'L' ? 1 : -1; this.r('wingU' + s, 0, k * (-0.15 + beat), k * 0.15); this.r('wingD' + s, 0, k * (-0.1 - beat * 0.8), k * -0.05); 
+    this.p('hips', 0, 0.16 + Math.sin(t * 2.4) * 0.05 * fl + env * (on === 'hop' ? 0.3 : 0.12), 0); this.r('hips', this.fw * (0.95 + swim * 0.42) - up * 0.2, spin * ss(0, 1, 1), -this.lean); this.r('spine', -0.06 * fl - this.fw * 0.25, 0, Math.sin(t * 2.4) * 0.03); this.r('chest', -this.fw * 0.25, 0, 0);
+    const beat = lerp(Math.sin(t * lerp(26, 62, clamp(up + this.fw + 0.25 * fl))) * lerp(0.35, 0.62, fl), Math.sin(t * 6.5) * 0.55, swim), sk = swim * clamp(sp / 3); for (const s of ['L', 'R']) { const k = s === 'L' ? 1 : -1; this.r('wingU' + s, 0, k * (-0.15 + beat), k * 0.15); this.r('wingD' + s, 0, k * (-0.1 - beat * 0.8), k * -0.05); 
       const sw = Math.sin(t * 2.1 + (k > 0 ? 0 : 1.3)); this.r('aU' + s, -0.12 + this.fw * 0.7 + sw * 0.1, 0, k * (-0.52 + up * -0.2 + sw * 0.06 - env * (on === 'cast' ? -1.9 : 0))); this.r('aL' + s, -0.5 + sw * 0.12, 0, k * 0.1); this.r('aH' + s, 0, 0, k * -0.15);
-      const kick = Math.sin(t * 3.1 + (k > 0 ? 0 : 1.8)); this.r('lU' + s, -0.22 + this.fw * 0.5 + kick * 0.12 * fl - sit * 1.2 + (k > 0 ? -0.28 : 0) * fl, 0, k * 0.03); this.r('lL' + s, 0.42 + this.fw * 0.35 + kick * 0.1 + sit * 0.9 + (k > 0 ? 0.35 : 0) * fl); this.r('lF' + s, 0.45 * fl); }
+      const kick = Math.sin(t * 3.1 + (k > 0 ? 0 : 1.8)); this.r('lU' + s, sk * (0.1 + Math.sin(t * 11 + (k > 0 ? 0 : Math.PI)) * 0.42) - 0.22 + this.fw * 0.5 + kick * 0.12 * fl - sit * 1.2 + (k > 0 ? -0.28 : 0) * fl, 0, k * 0.03); this.r('lL' + s, 0.42 + this.fw * 0.35 + kick * 0.1 + sit * 0.9 + (k > 0 ? 0.35 : 0) * fl); this.r('lF' + s, 0.45 * fl); }
     if (on === 'wave') { this.r('aUR', 0, 0, -env * 2.1); this.r('aLR', 0, 0, Math.sin(t * 14) * 0.5 * env); }
     let hx = this.lp - this.fw * 0.55; let hy = this.ly; if (on === 'nod') hx += Math.sin(o * 18) * 0.25 * env; if (on === 'shake') hy += Math.sin(o * 22) * 0.45 * env; if (on === 'bow') { this.r('spine', env * 0.7); }
     this.r('neck', hx * 0.35, hy * 0.35); this.r('head', hx * 0.65, hy * 0.65, Math.sin(t * 0.9) * 0.07 + this.lean * 0.6); this.r('hair', Math.sin(t * 3) * 0.02, 0, Math.sin(t * 2.2) * 0.03); this.r('hat', 0, 0, Math.sin(t * 2.4 + 0.6) * 0.05);
@@ -135,4 +136,31 @@ export class DragonAnim extends Animator {
     for (let i = 1; i <= 5; i++) this.r('tail' + i, g * loaf * (i < 3 ? 0.05 : 0.02) + fly * (Math.sin(this.wp - i * 0.7) * 0.07 * (0.4 + this.fl) + this.fp * -0.1), g * (0.46 * loaf + Math.sin(t * 0.7 - i * 0.8) * 0.07 * (1 + (this.emotion === 'happy' ? 1.2 : 0))) + fly * (this.fb * 0.13 + Math.sin(t * 1.1 - i * 0.6) * 0.06), 0);
   }
 }
-export function animatorFor(c: Creature): Animator { return c.h.kind === 'quad' ? new QuadAnim(c) : c.h.kind === 'fairy' ? new FairyAnim(c) : c.h.kind === 'dragon' ? new DragonAnim(c) : new BipedAnim(c); }
+/** Lake-folk: upright and swaying when they stop to talk, flat out and rippling when they don't. */
+export class MerAnim extends Animator {
+  private ph = Math.random() * 6; private prone = 0; private lean = 0; /** how far the nose is up or down when travelling */ dive = 0;
+  protected pose(dt: number) {
+    const t = this.t, sp = this.speed; this.prone = damp(this.prone, ss(0.7, 3.2, sp), 3.6, dt); const pr = this.prone, up = 1 - pr; this.ph += dt * (1.5 + Math.min(sp, 9) * 0.95); this.lean = damp(this.lean, clamp(this.tq * 0.14, -0.7, 0.7), 5, dt); const sit = this.blend('sit', this.state === 'sit' || this.state === 'ride', dt, 4), work = this.blend('work', this.state === 'work', dt, 6), cheer = this.blend('cheer', this.state === 'cheer' || this.state === 'dance', dt, 6), stuck = this.blend('stuck', this.state === 'stuck', dt, 6);
+    const o = this.one, on = this.oneName, env = Math.sin(Math.min(1, 1 - o) * Math.PI) * (o > 0 ? 1 : 0), w = (i: number) => Math.sin(this.ph - i * 0.62), br = Math.sin(t * 1.6 + this.phase * 6), twirl = on === 'hop' || on === 'twirl' ? (1 - o) * TAU * (o > 0 ? 1 : 0) : 0;
+    this.p('hips', 0, br * 0.035 * up * (1 - sit) + env * (on === 'hop' ? 0.3 : 0) + cheer * Math.sin(t * 5) * 0.12 - pr * 0.25, pr * 0.1); this.r('hips', pr * (1.38 - this.dive) + 0.06 * up + w(0) * 0.10 * pr + stuck * 0.9, twirl, -this.lean * (0.4 + pr * 0.8)); this.r('spine', -w(-0.6) * 0.10 * pr - 0.05 * up + br * 0.015 + work * 0.22 + (on === 'bow' ? env * 0.75 : 0) - pr * 0.12, 0, Math.sin(t * 0.7) * 0.03 * up); this.r('chest', -w(-1) * 0.07 * pr + br * 0.02 - pr * 0.10 + (on === 'laugh' ? Math.sin(t * 22) * 0.05 * env - env * 0.2 : 0), this.lean * 0.3, 0);
+    // the tail: a lazy S at rest, a travelling wave at speed
+    const A = lerp(0.10, 0.30, pr) + cheer * 0.14, rest = [-0.16, 0.05, 0.16, 0.22, 0.24, 0.22], sat = [-1.25, -0.22, 0.35, 0.75, 0.55, 0.2]; for (let i = 1; i <= 6; i++) this.r('tail' + i, w(i) * A * (0.55 + i * 0.10) + rest[i - 1] * up * (1 - sit) + sat[i - 1] * sit + stuck * Math.sin(t * 9 - i) * 0.12, Math.sin(t * 0.55 - i * 0.45 + this.phase * 7) * 0.07 * up + this.lean * 0.10, Math.sin(t * 0.8 - i * 0.5) * 0.05 * up);
+    for (const s of ['L', 'R']) { const k = s === 'L' ? 1 : -1, q = Math.sin(t * 1.25 + (k > 0 ? 0 : 1.7)), flap = Math.sin(this.ph * 0.5 + (k > 0 ? 0 : 0.5)); this.r('fin' + s, w(7) * (A * 1.3 + 0.08), 0, k * (0.10 * br - pr * 0.22)); this.r('fin2' + s, w(8.2) * (A * 1.7 + 0.12), 0, k * -pr * 0.12); this.r('hip' + s, w(1.5) * 0.18, 0, k * (Math.sin(t * 1.7 + k) * 0.12 + 0.05 - pr * 0.25)); this.r('ear' + s, 0, 0, k * (this.f[3] * 0.35 + Math.sin(t * 2.2 + k) * 0.06) - k * pr * 0.25);
+      // arms scull at rest and lie back along the body at speed
+      const talk = this.mouth(); this.r('aU' + s, up * (-0.10 + q * 0.14) + pr * (0.35 + flap * 0.28) - work * (0.8 + Math.sin(t * 3 + k) * 0.25) - sit * 0.2 - talk * 0.22 * (k > 0 ? 1 : 0.5) + (on === 'point' && k < 0 ? -1.5 * env : 0) - stuck * 1.2, 0, k * (up * (0.10 + q * 0.12) - pr * 0.28 - (on === 'shrug' ? -0.5 * env : 0) + cheer * (1.7 + Math.sin(t * 8 + k) * 0.2) + (on === 'cast' ? env * 1.4 : 0))); this.r('aL' + s, -0.32 * up + pr * 0.15 - q * 0.10 * up - work * 0.5 - (on === 'shrug' ? env * 0.8 : 0) - talk * 0.4 * (k > 0 ? 1 : 0.35)); this.r('aH' + s, q * 0.2 * up - 0.1, 0, k * q * 0.1); }
+    if (on === 'wave') { this.r('aUR', 0, 0, -env * 2.2); this.r('aLR', 0, 0, Math.sin(t * 12) * 0.5 * env); }
+    let hx = this.lp, hy = this.ly; if (on === 'nod') hx += Math.sin(o * 15) * 0.24 * env; if (on === 'shake') hy += Math.sin(o * 18) * 0.42 * env; const tuck = pr * (0.95 - this.dive * 0.5); this.r('neck', hx * 0.4 - tuck * 0.45, hy * 0.4, 0); this.r('head', hx * 0.6 - tuck * 0.55, hy * 0.6, Math.sin(t * 0.8 + this.phase * 5) * 0.05 + this.lean * 0.4 + (this.emotion === 'surprised' ? 0.1 : 0)); this.r('jaw', this.mouth() * 0.34 + (this.emotion === 'surprised' ? 0.16 : 0) + (on === 'laugh' ? env * 0.35 : 0));
+    for (let i = 1; i <= 3; i++) this.r('hair' + i, 0.22 * up + Math.sin(t * 1.15 - i * 0.8) * 0.13 - pr * 0.30 + w(i) * 0.07 * pr, Math.sin(t * 0.8 - i * 0.7) * 0.10 + this.lean * -0.2, Math.sin(t * 0.95 - i * 0.6 + 1) * 0.09); for (let i = 1; i <= 3; i++) this.r('cape' + i, 0.14 * up + Math.sin(t * 1.0 - i * 0.8) * 0.10 - pr * 0.05 + w(i + 1) * 0.08 * pr, 0, Math.sin(t * 0.7 - i * 0.7) * 0.05);
+  }
+}
+/** Old Moss. Four slow oars and a great deal of patience. */
+export class TurtleAnim extends Animator {
+  /** 0 resting on the lakebed .. 1 swimming */ stroke = 0; private s = 0; private ph = 0; bank = 0;
+  protected pose(dt: number) {
+    const t = this.t; this.s = damp(this.s, Math.max(this.stroke, clamp(this.speed / 3)), 1.6, dt); const s = this.s, r = 1 - s; this.ph += dt * lerp(0.5, 1.7, s); const w = Math.sin(this.ph), c = Math.cos(this.ph), sleep = this.blend('sleep', this.state === 'sleep', dt, 1.5), pull = this.blend('stuck', this.state === 'stuck', dt, 3), o = this.one, on = this.oneName, env = Math.sin(Math.min(1, 1 - o) * Math.PI) * (o > 0 ? 1 : 0);
+    this.p('hips', 0, Math.sin(t * 0.8) * 0.05 * r + w * -0.22 * s, 0); this.r('hips', c * 0.05 * s + pull * Math.sin(t * 2.1) * 0.03, 0, -this.bank);
+    for (const q of ['L', 'R']) { const k = q === 'L' ? 1 : -1; this.r('fU' + q, w * 0.22 * s + pull * Math.sin(t * 2.1 + k) * 0.12, k * (0.15 * r - c * 0.45 * s), k * (-0.20 * r + w * 0.62 * s)); this.r('fL' + q, 0, k * -0.25 * r, k * (-0.12 * r + Math.sin(this.ph - 0.8) * 0.50 * s)); this.r('hU' + q, 0, k * Math.sin(this.ph + 1) * 0.25 * s, k * (-0.18 * r + Math.sin(this.ph + 2) * 0.22 * s)); this.r('hL' + q, Math.sin(this.ph + 1.4) * 0.2 * s, 0, k * -0.1); }
+    const hx = this.lp + (on === 'nod' ? Math.sin(o * 9) * 0.22 * env : 0) - (on === 'laugh' ? env * 0.25 : 0), hy = this.ly + (on === 'shake' ? Math.sin(o * 9) * 0.3 * env : 0); this.r('neck1', hx * 0.3 + Math.sin(t * 0.7) * 0.03 + sleep * 0.22 - 0.10 * r * (1 - sleep), hy * 0.3, 0); this.r('neck2', hx * 0.35 - 0.12 * r * (1 - sleep), hy * 0.35, 0); this.r('head', hx * 0.35 + sleep * 0.1 + 0.16 * r * (1 - sleep), hy * 0.35, Math.sin(t * 0.5) * 0.04); this.r('jaw', this.mouth() * 0.30 + (on === 'laugh' ? env * 0.3 : 0)); this.r('tail1', 0, Math.sin(t * 0.9) * 0.15, 0); this.r('tail2', 0, Math.sin(t * 0.9 - 0.8) * 0.2, 0);
+  }
+}
+export function animatorFor(c: Creature): Animator { return c.h.kind === 'quad' ? new QuadAnim(c) : c.h.kind === 'fairy' ? new FairyAnim(c) : c.h.kind === 'dragon' ? new DragonAnim(c) : c.h.kind === 'mer' ? new MerAnim(c) : c.h.kind === 'turtle' ? new TurtleAnim(c) : new BipedAnim(c); }

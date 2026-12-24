@@ -85,7 +85,7 @@ export function mat(o: MatOpts = {}): THREE.MeshLambertMaterial {
         float fr=pow(1.-sat(dot(Nw,Vw)),3.); reflectedLight.directDiffuse+=uRim*fr*gRim*(.35+.65*sat(Nw.y*.6+.5))*gAO*(.4+diffuseColor.rgb);
         if(gGloss>0.){ vec3 H=normalize(uSunDir+Vw); float sp=pow(sat(dot(Nw,H)),mix(12.,140.,gGloss)); reflectedLight.directDiffuse+=uSunCol*sp*gGloss*1.4*lit*cl; vec3 R=reflect(-Vw,Nw); reflectedLight.directDiffuse+=mix(uGnd,mix(uHor,uZen,sat(R.y)),smoothstep(-.1,.2,R.y))*gGloss*(.12+.6*fr); }
         totalEmissiveRadiance+=diffuseColor.rgb*gGlow;
-        if(uCaustic>0.){ vec2 q=vWP.xz*.12; float c1=texture2D(uNoise,q+uTime*.02).b, c2=texture2D(uNoise,q*1.3-uTime*.017).b; reflectedLight.directDiffuse+=diffuseColor.rgb*uCaustic*pow(min(c1,c2),3.)*vec3(.5,1.2,1.3); }`)
+        if(uCaustic>0.){ vec2 q=vWP.xz*.034+vWP.y*vec2(.012,.009); q+=(texture2D(uNoise,q*.6+uTime*.006).rg-.5)*.09; float c1=texture2D(uNoise,q+uTime*.0045).b, c2=texture2D(uNoise,q*1.23+.3-uTime*.0052).b; float cw=pow(min(c1,c2)*1.25,4.5); reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*uCaustic*cw*sat(Nw.y*.75+.3)*exp(min(vWP.y,0.)*.035)*(.35+.65*lit); }`)
       .replace('#include <opaque_fragment>', `outgoingLight=applyHaze(outgoingLight,vWP);\n${h.fEnd ?? ''}\n#include <opaque_fragment>`);
   };
   if (depthHooks || (h.vMain && depthHooks !== false)) (m as any).depthMat = depthFor(p, h, id);
@@ -128,11 +128,11 @@ export class Sky {
   }
 }
 
-export interface Mood { sun: [number, number]; sunCol: string; sunI: number; zen: string; hor: string; gnd: string; amb: number; fog: string; fogSun: string; fogD: number; fogH: number; fogBase?: number; fogMax?: number; cloudLit: string; cloudShade: string; cover: number; stars?: number; moon?: number; aurora?: number; rim: string; rimI: number; exposure: number; sat: number; tint: string; shade: string; bloom: number; rays: number; vig?: number; wind?: number; cloudShadow?: number; snow?: number; }
+export interface Mood { sun: [number, number]; sunCol: string; sunI: number; zen: string; hor: string; gnd: string; amb: number; fog: string; fogSun: string; fogD: number; fogH: number; fogBase?: number; fogMax?: number; cloudLit: string; cloudShade: string; cover: number; stars?: number; moon?: number; aurora?: number; rim: string; rimI: number; exposure: number; sat: number; tint: string; shade: string; bloom: number; rays: number; vig?: number; wind?: number; cloudShadow?: number; snow?: number; /** light rippling over everything under water */ caustic?: number; }
 const C = new THREE.Color();
-const numKeys = ['sunI', 'amb', 'fogD', 'fogH', 'fogBase', 'fogMax', 'cover', 'stars', 'moon', 'aurora', 'rimI', 'exposure', 'sat', 'bloom', 'rays', 'vig', 'wind', 'cloudShadow', 'snow'] as const;
+const numKeys = ['sunI', 'amb', 'fogD', 'fogH', 'fogBase', 'fogMax', 'cover', 'stars', 'moon', 'aurora', 'rimI', 'exposure', 'sat', 'bloom', 'rays', 'vig', 'wind', 'cloudShadow', 'snow', 'caustic'] as const;
 const colKeys = ['sunCol', 'zen', 'hor', 'gnd', 'fog', 'fogSun', 'cloudLit', 'cloudShade', 'rim', 'tint', 'shade'] as const;
-const DEF: any = { fogBase: 0, fogMax: 1, stars: 0, moon: 0, aurora: 0, vig: 0.28, wind: 1, cloudShadow: 0.4, snow: 0 };
+const DEF: any = { fogBase: 0, fogMax: 1, stars: 0, moon: 0, aurora: 0, vig: 0.28, wind: 1, cloudShadow: 0.4, snow: 0, caustic: 0 };
 export function mixMood(a: Mood, b: Mood, t: number): Mood {
   const o: any = {}; for (const k of numKeys) o[k] = ((a as any)[k] ?? DEF[k]) * (1 - t) + ((b as any)[k] ?? DEF[k]) * t;
   for (const k of colKeys) o[k] = '#' + new THREE.Color((a as any)[k]).lerp(C.set((b as any)[k]), t).getHexString();
