@@ -22,6 +22,9 @@ export abstract class Region {
   private mutter(dt: number) { const G = this.G, h = G.hero.b; if (G.mode !== 'play' || G.talking || G.cine) return; for (const n of this.npcs) { if (!n.on || !n.lines.length || n.busy) continue; const d = Math.hypot(n.x - h.x, n.z - h.z); if (d > 8) continue; n.barkT -= dt; if (n.barkT < 0) { n.barkT = 16 + Math.random() * 18; const l = n.lines.shift()!; n.lines.push(l); G.bark(n.id, l); } } }
   /** Stand a hero who hasn't joined yet at their post. */
   post(id: HeroId, x: number, z: number, yaw: number) { const q = this.G.heroes[id]; q.place(x, this.w.floor(x, z, 999, 0).y, z, yaw); q.visible = true; q.sync(0); return q; }
+  /** Everybody on their marks: heroes placed on the ground, all looking the same way, until `dismiss`. */
+  lineup(at: Partial<Record<HeroId, [number, number]>>, lx: number, lz: number) { for (const id of Object.keys(at) as HeroId[]) { const q = this.G.heroes[id], [x, z] = at[id]!; q.visible = true; q.climbing = q.sneaking = false; q.place(x, this.w.floor(x, z, 999, 0).y, z, Math.atan2(lx - x, lz - z)); q.goal = null; q.lock = true; q.anim.state = 'idle'; q.sync(0); } }
+  dismiss() { for (const q of Object.values(this.G.heroes)) { q.lock = false; q.anim.state = 'idle'; q.anim.look = null; q.emote('neutral'); } }
   y(x: number, z: number) { return this.ter.y(x, z); } v(x: number, z: number, up = 0) { return new THREE.Vector3(x, this.y(x, z) + up, z); }
   kit(seed: number, f: (k: Kit) => void) { const k = new Kit(seed); f(k); const m = k.build(this.mat); this.g.add(m); return m; }
   /** A separate movable object built with the kit. */
