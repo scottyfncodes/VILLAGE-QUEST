@@ -1,6 +1,7 @@
 /** Loads sculpted characters (.bin from tools/creatures) and dresses them: skin, shell fur, living eyes. */
 import * as THREE from 'three';
 import { mat, U } from '../core/atmos';
+import { load } from '../core/load';
 
 export interface EyeSpec { bone: string; c: number[]; r: number; iris: string; lid: string; tilt?: number; yaw?: number; slit?: number; lash?: number; mirror?: boolean; white?: string; glow?: number }
 interface Header { name: string; nv: number; ni: number; nf: number; wide: boolean; lo: number[]; ext: number; bones: [string, string | null, number[]][]; eyes?: EyeSpec[]; kind: string; height: number; furLen: number; furTint: number; furRoot?: number }
@@ -11,8 +12,8 @@ export function loadSculpt(name: string): Promise<Sculpt> {
   let p = cache.get(name); if (!p) cache.set(name, (p = fetchSculpt(name))); return p;
 }
 async function fetchSculpt(name: string): Promise<Sculpt> {
-  const r = await fetch(`${import.meta.env.BASE_URL}models/${name}.bin`); if (!r.ok) throw new Error(`Missing character: ${name}`);
-  const b = await r.arrayBuffer(); const jl = new DataView(b).getUint32(0, true); const h: Header = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, jl)));
+  const b = await load(`${import.meta.env.BASE_URL}models/${name}.bin`);
+  const jl = new DataView(b).getUint32(0, true); const h: Header = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, jl)));
   let o = 4 + jl; const take = <T>(C: any, n: number): T => { const a = new C(b, o, n); o += a.byteLength; o += (4 - (o % 4)) % 4; return a; };
   const P = take<Uint16Array>(Uint16Array, h.nv * 4), N = take<Int8Array>(Int8Array, h.nv * 4), K = take<Uint8Array>(Uint8Array, h.nv * 4), SI = take<Uint8Array>(Uint8Array, h.nv * 4), SW = take<Uint8Array>(Uint8Array, h.nv * 4), MT = take<Uint8Array>(Uint8Array, h.nv * 4);
   const I = take<any>(h.wide ? Uint32Array : Uint16Array, h.ni), FI = take<any>(h.wide ? Uint32Array : Uint16Array, h.nf);

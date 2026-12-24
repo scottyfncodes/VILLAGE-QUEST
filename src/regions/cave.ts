@@ -4,6 +4,7 @@ import { Region } from '../game/region';
 import { Terrain } from '../world/terrain';
 import { MOODS } from '../world/moods';
 import { mat, setShadow } from '../core/atmos';
+import { load } from '../core/load';
 import { cloudSea, flames, motes, shafts, puffs } from '../world/fx';
 import { barrel, bench, books, ivy } from '../world/props';
 import { fbm, rng, ss, clamp } from '../core/noise';
@@ -84,7 +85,7 @@ export abstract class CaveWorld extends Region {
 }
 /** The rock itself, carved by tools/cave.py. */
 async function shell() {
-  const b = await (await fetch(`${import.meta.env.BASE_URL}models/cave.bin`)).arrayBuffer(), v = new DataView(b), nv = v.getUint32(0, true), nt = v.getUint32(4, true), lo = [8, 12, 16].map((o) => v.getFloat32(o, true)), ext = v.getFloat32(20, true); const P = new Float32Array(nv * 3), A = new Float32Array(nv); for (let i = 0, o = 24; i < nv; i++, o += 8) { for (let k = 0; k < 3; k++) P[i * 3 + k] = ((v.getInt16(o + k * 2, true) + 32768) / 65535) * ext + lo[k]; A[i] = v.getUint8(o + 6) / 255; }
+  const b = await load(`${import.meta.env.BASE_URL}models/cave.bin`), v = new DataView(b), nv = v.getUint32(0, true), nt = v.getUint32(4, true), lo = [8, 12, 16].map((o) => v.getFloat32(o, true)), ext = v.getFloat32(20, true); const P = new Float32Array(nv * 3), A = new Float32Array(nv); for (let i = 0, o = 24; i < nv; i++, o += 8) { for (let k = 0; k < 3; k++) P[i * 3 + k] = ((v.getInt16(o + k * 2, true) + 32768) / 65535) * ext + lo[k]; A[i] = v.getUint8(o + 6) / 255; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aO', new THREE.BufferAttribute(A, 1)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.slice(24 + nv * 8, 24 + nv * 8 + nt * 6)), 1)); g.computeVertexNormals();
   const m = mat({ key: 'cave', wrap: 0.3, rim: 0.25, hooks: { vPars: 'attribute float aO; varying float vO; varying vec3 vNw;', vMain: 'vO=aO; vNw=normal;', fPars: 'varying float vO; varying vec3 vNw;', fColor: `vec3 an=pow(abs(normalize(vNw)),vec3(4.)); an/=an.x+an.y+an.z; vec3 w=vWP; vec4 n1=texture2D(uNoise,w.zy*.11)*an.x+texture2D(uNoise,w.xz*.11)*an.y+texture2D(uNoise,w.xy*.11)*an.z; vec4 n2=texture2D(uNoise,w.zy*vec2(.5,.62))*an.x+texture2D(uNoise,w.xz*.5)*an.y+texture2D(uNoise,w.xy*vec2(.5,.62))*an.z; float band=.5+.5*sin(w.y*2.1+n1.r*7.); vec3 c=mix(vec3(.105,.075,.098),vec3(.27,.185,.165),n1.r*.7+n2.r*.35); c=mix(c,vec3(.34,.235,.17),band*.35*n2.g); c*=.7+.6*n2.g; c=mix(c,vec3(.10,.13,.22),smoothstep(12.,26.,w.y)*.5); float gl=smoothstep(.80,.86,n2.a)*step(.62,n1.g); diffuseColor.rgb=c; gGloss=.10+gl*.9; gAO=mix(.25,1.,vO);` , fNormal: `float hb=texture2D(uNoise,vWP.zy*.55).g*.5+texture2D(uNoise,vWP.xz*.55).g*.5; vec3 dpx=dFdx(vWP),dpy=dFdy(vWP); float hx=dFdx(hb),hy=dFdy(hb); vec3 gN=normalize(cross(dpx,dpy)); vec3 gr=(cross(dpy,gN)*hx+cross(gN,dpx)*hy)/max(dot(dpx,cross(dpy,gN)),1e-5); normal=normalize(normal-(viewMatrix*vec4(gr*.16,0.)).xyz*clamp(1.-length(vWP-cameraPosition)*.03,0.,1.));` }, depthHooks: false }); return setShadow(new THREE.Mesh(g, m), true, true);
 }
