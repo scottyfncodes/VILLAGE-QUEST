@@ -16,4 +16,28 @@ export const village = async (K) => {
   await as('fairy'); await tp(S.fairy.x + 1, S.fairy.z, 0, S.fairy.y); await press('ability'); await step(40); await idle(); flag('gate_fairy'); await as('unicorn'); await tp(S.unicorn.x + 1.2, S.unicorn.z + 3, 3.5); await press('ability'); await step(60); await idle(); flag('gate_unicorn'); await as('fox'); await tp(S.fox.x, S.fox.z + 1); await act('Dig'); await step(30); await idle(); flag('gate_fox');
   await as('cat'); const [ax, az] = R.gw(5.6, 1.6), [bx, bz] = R.gw(5.6, -1.6); await tp(ax, az); ok(await K.run(bx, bz, 120), 'cat fits through the drain'); await act('lever'); await step(60); await idle(); flag('gate_cat'); void gy; await step(80); await idle(); flag('gate_open');
 };
-export const mountains = async () => {}; export const cave = async () => {}; export const flight = async () => {}; export const shore = async () => {};
+export const mountains = async (K) => {
+  const { G, tp, act, as, press, step, idle, ok, flag, run } = K, R = G.region, me = G.save.hero; await idle(); await step(20); await idle(); flag('see_mountains'); const y = (x, z) => R.y(x, z);
+  await tp(-15, 101); await step(20); await idle(); flag('see_camp'); await tp(-20, 104.6); await act('Sit by the fire'); await step(20); await idle(); flag('sat'); ok(G.input.enabled && G.mode === 'play', 'control returns after the fire');
+  // every hero has a way past the toll
+  await tp(2.4, 75); await step(20); await idle(); flag('see_toll'); const under = async () => { await tp(2.4, 68, Math.PI); return run(2.4, 63, 200); };
+  if (me === 'fox') { await as('fox'); await tp(2.4, 68.4, Math.PI); for (let i = 0; i < 200 && !R.watching; i++) await step(1); for (let i = 0; i < 200 && R.watching; i++) await step(1); await tp(2.4, 68.2, Math.PI); G.hero.sneaking = true; ok(await run(2.4, 63.4, 160), 'fox creeps under while Snick reads'); }
+  if (me === 'cat') { await as('cat'); await tp(-4, 68.4, Math.PI); ok(await run(-4, 63, 200), 'cat fits through the culvert'); }
+  if (me === 'fairy') { await as('fairy'); await tp(6, 70, 0, 23.5); ok(await run(6, 62, 200), 'fairy flies over the wall'); }
+  if (me !== 'unicorn') { ok(!G.flag('toll'), 'gate still shut'); await tp(3.9, 62.2); await act('Turn the crank'); await step(20); await idle(); flag('toll'); }
+  else { await as('unicorn'); await under(); ok(G.hero.b.z > 65, 'unicorn does not fit under the gate'); await idle(); await step(20); await idle(); }
+  const [a, b, c] = R.stampAt; await as('fox'); await tp(a.x, a.z + 0.6); await act('Dig'); flag('st_fox'); await as('cat'); await tp(b.x, b.z + 2.2, Math.PI); ok(await run(b.x, b.z, 300) || G.hero.b.y > b.y - 0.5, 'cat climbs the ivy'); await act('Pick up the stamp'); flag('st_high'); await as('unicorn'); await tp(c.x, c.z + 2.4, Math.PI); await press('ability'); await step(40); await idle(); flag('st_box'); await tp(-1.6, 71); await act('Snick'); await step(40); await idle(); flag('toll_paid'); flag('toll');
+  // the Rattlebone Line, driven by a careful robot
+  await tp(R.n.tock.x + 1.2, R.n.tock.z + 0.6); R.ride.auto = true; await act('Tock'); for (let i = 0; i < 4000 && (G.mode === 'race' || !G.save.times.cart); i++) await step(1); await step(20); await idle(); ok(!!G.save.times.cart, 'cart: ' + (G.save.times.cart ?? 0).toFixed(1) + 's'); flag('cart_won'); ok(G.mode === 'play' && G.input.enabled, 'back on foot after the ride');
+  // Hester
+  await tp(-13, -13); await step(20); await idle(); flag('see_goat'); await as('unicorn'); await tp(-16, -9.2, Math.PI); await press('ability'); await step(40); await idle(); flag('slab'); await tp(-9.6, -13.2); await run(-11.6, -13.4, 60); await run(-17.4, -14.3, 200); ok(await run(-19, -15.2, 200) && G.hero.b.y > 33, 'unicorn walks up the fallen slab'); await press('ability'); await step(60); await idle(); flag('goat');
+  // the Painted Hollow
+  await tp(20, -4); await step(20); await idle(); await as('fairy'); await tp(28, -4); await press('ability'); await step(80); await idle(); flag('murals');
+  // half a lullaby, first wrong, then right
+  await tp(0, -22); await step(40); await idle(); await step(200); await idle(); flag('see_troll'); const S = R.stones; const ring = [async () => { await as('unicorn'); await tp(S[0].p.x + 2.6, S[0].p.z, -1.57); await press('ability'); }, async () => { await as('fox'); await tp(S[1].p.x + 1.2, S[1].p.z); await act('Whisper'); }, async () => { await tp(S[2].p.x + 1.2, S[2].p.z); await act('Knock'); }, async () => { await as('fairy'); await tp(S[3].p.x + 1, S[3].p.z, 0, S[3].p.y); await press('ability'); }, async () => { await as('cat'); await tp(S[4].p.x, S[4].p.z, 0, S[4].p.y - 0.7); await act('Tap it'); }];
+  await ring[2](); await step(200); await idle(); ok(G.flag('troll_fails') === 1, 'a wrong note is a cup of tea'); ok(G.input.enabled, 'and you are let go again'); ok(!!G.save.treasures?.includes?.('troll') || G.knows('treasures', 'troll'), 'with a hat');
+  await tp(0, -62.5); await step(40); await idle(); ok(G.hero.b.z > -40, 'no crossing early'); for (const r of ring) { await r(); await step(30); } await step(300); await idle(); flag('troll'); ok(!R.bridgeC.off, 'the bridge is up'); await as(me); await tp(0, -34, Math.PI); ok(await run(0, -62, 500), 'walk across the bridge');
+  for (const [i, w] of R.ways.entries()) { await as('fairy'); await tp(w.x + 1.1, w.z, 0, y(w.x, w.z) + 2); await press('ability'); await step(8); await idle(); ok(!!G.flag('ws' + i), 'waystone ' + i); } flag('ways');
+  for (const m of R.motes) { if (!m.got) { G.placeParty(m.p.x, m.p.z, 0); G.hero.place(m.p.x, m.p.y - 0.5, m.p.z); await step(4); if (!m.got) ok(false, 'mote ' + m.id + ' ' + [m.p.x, m.p.y, m.p.z]); } } ok(G.knows('treasures', 'jar'), 'all motes');
+  await as(me); await tp(0, -131, Math.PI); await step(20); await idle(); flag('see_cave');
+}; export const cave = async () => {}; export const flight = async () => {}; export const shore = async () => {};

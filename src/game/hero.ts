@@ -23,7 +23,7 @@ export class Hero {
   headPos(out = new THREE.Vector3()) { return out.set(this.b.x, this.b.y + this.c.h.height * 0.78 + (this.id === 'fairy' ? 0.2 : 0), this.b.z); }
   emote(e: Emotion) { this.anim.emotion = e; }
   control(w: World, i: Ctl, dt: number) {
-    const s = this.spec, b = this.b; let l = Math.hypot(i.mx, i.mz); this.coyote = b.grounded ? 0.12 : this.coyote - dt; this.jbuf = i.jump ? 0.14 : this.jbuf - dt; this.busy = Math.max(0, this.busy - dt); if (this.busy > 0) { l = 0; }
+    const s = this.spec, b = this.b; b.h = this.sneaking ? 0.5 : s.h; let l = Math.hypot(i.mx, i.mz); this.coyote = b.grounded ? 0.12 : this.coyote - dt; this.jbuf = i.jump ? 0.14 : this.jbuf - dt; this.busy = Math.max(0, this.busy - dt); if (this.busy > 0) { l = 0; }
     let max = l < 0.62 ? s.walk + (l / 0.62) * 1.2 : s.run; if (this.sneaking) max = 2.7; if (l < 0.05) max = 0;
     if (this.climbing) { b.vy = l > 0.1 || i.jumpHeld ? 3.6 : 0.0; b.vx = -b.nx * 1.5; b.vz = -b.nz * 1.5; const c = this.climbCol; b.x += b.vx * dt * 0; b.y += b.vy * dt; if (!c || c.off) { this.climbing = false; } else { const ty = c.y1; if (b.y >= ty - 0.05) { this.climbing = false; b.vy = 4.2; b.vx = -this.cnx * 4.5; b.vz = -this.cnz * 4.5; b.grounded = false; this.pounceT = 0.25; } else if (l > 0.1 && i.mx * this.cnx + i.mz * this.cnz > 0.4) { this.climbing = false; b.vx = this.cnx * 4; b.vz = this.cnz * 4; b.vy = 3; } if (b.y <= w.groundY(b.x, b.z)) this.climbing = b.vy > 0; } this.sync(dt); return; }
     if (this.chargeT > 0) { this.chargeT -= dt; b.vx = Math.sin(this.yaw) * 12.5; b.vz = Math.cos(this.yaw) * 12.5; }

@@ -17,6 +17,8 @@ export const U = {
   uRim: { value: new THREE.Color(0.5, 0.6, 0.7) },
   uNoise: { value: null as unknown as THREE.Texture },
   uHero: { value: new THREE.Vector4(0, 0, 0, 0.5) },
+  /** What the camera is looking at. Leaves on the line between the two dissolve; w is how wide a hole. */
+  uFocus: { value: new THREE.Vector4(0, 0, 0, 0) },
   uLamp: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -999, 0, 1)) },
   uLampCol: { value: Array.from({ length: LAMPS }, () => new THREE.Color(0, 0, 0)) },
   uSniff: { value: 0 }, uSnow: { value: 0 }, uCaustic: { value: 0 }, uAmb: { value: 1 },
@@ -39,9 +41,10 @@ export function noiseTexture(size = 256) {
 }
 
 const PARS = /* glsl */ `
-uniform float uTime; uniform vec3 uWind, uSunDir, uSunCol, uZen, uHor, uGnd, uFogCol, uFogSun, uCloud, uRim; uniform vec4 uFog, uHero; uniform sampler2D uNoise;
+uniform float uTime; uniform vec3 uWind, uSunDir, uSunCol, uZen, uHor, uGnd, uFogCol, uFogSun, uCloud, uRim; uniform vec4 uFog, uHero, uFocus; uniform sampler2D uNoise;
 uniform vec4 uLamp[${LAMPS}]; uniform vec3 uLampCol[${LAMPS}]; uniform float uSniff, uSnow, uCaustic, uAmb;
 float sat(float x){return clamp(x,0.,1.);}
+#define SEE_THROUGH(wp,fc) { vec3 c_=(wp)-cameraPosition, a_=uFocus.xyz-cameraPosition; float t_=dot(c_,a_)/max(dot(a_,a_),.01); float k_=smoothstep(3.2,1.3,length(c_)); if(uFocus.w>0.&&t_<.97) k_=max(k_,smoothstep(uFocus.w*(1.1-.35*t_),uFocus.w*.45,length(c_-a_*max(t_,0.)))*step(0.,t_)); if(k_>0.){ float h_=fract(52.9829189*fract(dot(fc,vec2(.06711056,.00583715)))); if(h_<k_*1.02) discard; } }
 `;
 export const FOG_FN = /* glsl */ `
 vec3 hazeColor(vec3 rd){ float s=max(dot(rd,uSunDir),0.); return mix(uFogCol,uFogSun,.65*pow(s,3.)+.35*pow(s,24.)); }

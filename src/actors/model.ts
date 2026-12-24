@@ -38,7 +38,7 @@ export class Creature {
     for (const [n, par, p] of s.h.bones) { const b = new THREE.Bone(); b.name = n; const w = new THREE.Vector3(...(p as [number, number, number])); this.rest[n] = w; b.position.copy(w); if (par) { b.position.sub(this.rest[par]); this.bones[par].add(b); } this.bones[n] = b; list.push(b); }
     const sk = new THREE.Skeleton(list, list.map((b) => new THREE.Matrix4().makeTranslation(-this.rest[b.name].x, -this.rest[b.name].y, -this.rest[b.name].z)));
     const m = mat({ key: 'creature', wrap: 0.35, rim: 0.7, trans: 0, hooks: { uniforms: this.u, vPars: V_PARS, vMain: `vCol=aCol; vMt=aMt; vFur=aFur;`, fPars: `varying vec4 vCol,vMt; varying float vFur; ${TINT}${SRGB}`,
-      fColor: `if(uGhost>0.){ float hh=texture2D(uNoise,gl_FragCoord.xy/256.).a; if(hh<uGhost) discard; } diffuseColor.rgb=lin_(vCol.rgb)*mix(1.,uBase,step(.03,vFur)); diffuseColor.rgb=mix(diffuseColor.rgb,uTintA.rgb,uTintA.a); gAO=vCol.a*vCol.a; gGloss=vMt.y; gGlow=vMt.x; gTrans=vMt.w*.8; gRim=.6+vMt.z; if(vMt.z>.1){ float st=texture2D(uNoise,vec2(vObj.x*3.+vObj.z*3.,vObj.y*.5)).a; diffuseColor.rgb*=.9+.2*st; }` }, depthHooks: false });
+      fColor: `if(uGhost>0.){ float hh=texture2D(uNoise,gl_FragCoord.xy/256.).a; if(hh<uGhost) discard; } diffuseColor.rgb=lin_(vCol.rgb)*mix(1.,uBase,step(.03,vFur)); diffuseColor.rgb=uTintA.a>0.?mix(diffuseColor.rgb,uTintA.rgb,uTintA.a):diffuseColor.rgb*uTintA.rgb; gAO=vCol.a*vCol.a; gGloss=vMt.y; gGlow=vMt.x; gTrans=vMt.w*.8; gRim=.6+vMt.z; if(vMt.z>.1){ float st=texture2D(uNoise,vec2(vObj.x*3.+vObj.z*3.,vObj.y*.5)).a; diffuseColor.rgb*=.9+.2*st; }` }, depthHooks: false });
     this.body = new THREE.SkinnedMesh(s.geo, m); this.body.bind(sk, new THREE.Matrix4()); this.body.castShadow = this.body.receiveShadow = true; this.body.frustumCulled = false;
     this.root.add(this.bones.root ?? list[0], this.body);
     if (s.fur && shells > 0) {
@@ -48,7 +48,7 @@ export class Creature {
         fPars: `varying vec4 vCol,vMt; varying float vFur,vS; varying vec3 vN0; uniform float uFurTint,uFurRoot; ${TINT}${SRGB}`,
         fColor: `vec3 an=abs(vN0); vec2 fu=(an.y>an.x&&an.y>an.z)?vObj.xz:(an.x>an.z?vObj.zy:vObj.xy); float st=texture2D(uNoise,fu*.95).a*.7+texture2D(uNoise,fu*.41+.4).a*.3; float clump=texture2D(uNoise,fu*1.3).r; if(vFur<.03||st*(.72+.5*clump)<vS*vS*.80+.08) discard;
           if(uGhost>0.){ float hh=texture2D(uNoise,gl_FragCoord.xy/256.).a; if(hh<uGhost) discard; }
-          diffuseColor.rgb=lin_(vCol.rgb)*mix(uFurRoot,uFurTint,pow(vS,.8))*(uFurRoot*.45+.58+(.34-uFurRoot*.32)*st+.1); diffuseColor.rgb=mix(diffuseColor.rgb,uTintA.rgb,uTintA.a); gAO=vCol.a*vCol.a*mix(uFurRoot,1.,vS); gRim=.4+1.2*vS; gTrans=.18*vS;` }, depthHooks: false });
+          diffuseColor.rgb=lin_(vCol.rgb)*mix(uFurRoot,uFurTint,pow(vS,.8))*(uFurRoot*.45+.58+(.34-uFurRoot*.32)*st+.1); diffuseColor.rgb=uTintA.a>0.?mix(diffuseColor.rgb,uTintA.rgb,uTintA.a):diffuseColor.rgb*uTintA.rgb; gAO=vCol.a*vCol.a*mix(uFurRoot,1.,vS); gRim=.4+1.2*vS; gTrans=.18*vS;` }, depthHooks: false });
       this.shells = new THREE.SkinnedMesh(g as any, fm); this.shells.bind(sk, new THREE.Matrix4()); this.shells.receiveShadow = true; this.shells.castShadow = false; this.shells.frustumCulled = false; this.root.add(this.shells);
     }
     for (const e of s.h.eyes ?? []) this.addEye(e);
