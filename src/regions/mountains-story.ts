@@ -98,7 +98,7 @@ export class Mountains extends MountainWorld {
   goatStory() {
     const G = this.G, [x, z] = MS.hester; const gp = new THREE.Vector3(x - 2.4, 33.7, z - 0.5); this.zones.push({ x: x + 4, z: z + 2, r: 8, once: 'see_goat', fn: () => void G.chat('gruffle', 'I am NOT coming down.', 'unicorn', 'We didn\'t ask you to.', 'gruffle', 'Good. Because I\'m not.') });
     this.breaks.push({ p: new THREE.Vector3(x + 1.0, 31, z + 3.4), r: 2.0, done: !!G.flag('slab'), fn: () => { G.set('slab'); this.dropSlab(true); G.audio.sfx('rumble'); G.e.shake = 0.4; G.bark('unicorn', 'Sorry! Oh. Oh, it\'s made STEPS!'); } });
-    this.heals.push({ p: gp, r: 2.2, done: !!G.flag('goat'), fn: () => { if (!G.flag('goat_told')) G.set('goat_told'); void this.goatHealed(); } });
+    this.heals.push({ p: gp, r: 2.2, done: !!G.flag('goat'), label: 'Mend the sore hoof', when: () => !!G.flag('goat_told'), fn: () => { if (!G.flag('goat_told')) G.set('goat_told'); void this.goatHealed(); } });
   }
   private goatDown() { const [x, z] = MS.hester, n = this.n.gruffle; n.ground = true; n.at(x + 3.4, z - 2.6, 0.9); n.y = this.y(x + 3.4, z - 2.6); }
   async hester() {
