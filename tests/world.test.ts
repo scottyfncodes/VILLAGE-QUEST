@@ -15,5 +15,11 @@ test('the cart line closes on itself and knows which way it bends', () => {
 });
 test('every piece of music the game asks for exists, in both layers', () => {
   const src = fs.readdirSync('src', { recursive: true }).filter((f) => String(f).endsWith('.ts')).map((f) => fs.readFileSync(`src/${f}`, 'utf8')).join('\n'); const loops = JSON.parse(fs.readFileSync('public/music/loops.json', 'utf8'));
-  const ids = new Set([...src.matchAll(/music(?: = |\()'([a-z]+)'/g)].map((m) => m[1])); ids.add('troll'); assert.ok(ids.size >= 8); for (const id of ids) { assert.ok(loops[id], id + ' has no loop'); for (const f of [id, id + '-full']) assert.ok(fs.existsSync(`public/music/${f}.mp3`), f); }
+  const ids = new Set([...src.matchAll(/music(?: = |\()'([a-z_]+)'/g)].map((m) => m[1])); ids.add('troll'); assert.ok(ids.size >= 8); for (const id of ids) { assert.ok(loops[id], id + ' has no loop'); for (const f of [id, id + '-full']) assert.ok(fs.existsSync(`public/music/${f}.mp3`), f); }
+});
+test('every picture in the journal has been painted, and every quest can be started and finished', async () => {
+  const { LORE, QUESTS } = await import('../src/game/lore.ts'); const has = (n: string) => assert.ok(fs.existsSync(`public/art/${n}.webp`), n);
+  for (const k in LORE.places) has('p-' + k); for (const k in LORE.folk) has('f-' + LORE.folk[k].model); for (const k in LORE.treasures) has('t-' + k);
+  const src = fs.readdirSync('src/regions').map((f) => fs.readFileSync(`src/regions/${f}`, 'utf8')).join('\n') + fs.readFileSync('src/game/game.ts', 'utf8'); const sets = (f: string) => src.includes(`set('${f}'`) || /^(tr|see)_/.test(f) /* set by whoever it is about, by name */;
+  for (const q of QUESTS) for (const f of [q.from, q.done]) assert.ok(sets(f), `${q.id}: nothing sets ${f}`); for (const k in LORE.mysteries) { const w = LORE.mysteries[k].was; if (w) assert.ok(sets(w[0]), k + ' ' + w[0]); assert.ok(src.includes(`'mysteries', '${k}'`), k); }
 });

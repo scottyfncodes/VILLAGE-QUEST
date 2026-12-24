@@ -6,8 +6,7 @@ A storybook 3D adventure that runs in the browser, on a computer, tablet or phon
 
 **Play it:** https://villagequest.vercel.app
 
-**Playable now:** the Queen's village, the Forgotten Mountains, the Dragon's Cave, the dragon flight, and the whole of the Mermaid's Lake: down to Lower Boat, and across the Long Water to the far shore.
-**Still to come:** the Whispering Forest.
+**The whole story, start to finish:** the Queen's village, the Forgotten Mountains, the Dragon's Cave, the dragon flight, the Mermaid's Lake, and the Whispering Forest, all the way home again.
 
 ## Playing
 

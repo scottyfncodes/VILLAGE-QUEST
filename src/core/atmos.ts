@@ -21,7 +21,7 @@ export const U = {
   uFocus: { value: new THREE.Vector4(0, 0, 0, 0) },
   uLamp: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -999, 0, 1)) },
   uLampCol: { value: Array.from({ length: LAMPS }, () => new THREE.Color(0, 0, 0)) },
-  uSniff: { value: 0 }, uSnow: { value: 0 }, uCaustic: { value: 0 }, uAmb: { value: 1 },
+  uSniff: { value: 0 }, uSnow: { value: 0 }, uCaustic: { value: 0 }, uAmb: { value: 1 }, /** every window, wick and lantern at once: 1 lit, 0 bedtime */ uGlow: { value: 1 },
 };
 
 /** Tileable RGBA noise: r fbm, g fine value noise, b cellular, a white strands. */
@@ -42,7 +42,7 @@ export function noiseTexture(size = 256) {
 
 const PARS = /* glsl */ `
 uniform float uTime; uniform vec3 uWind, uSunDir, uSunCol, uZen, uHor, uGnd, uFogCol, uFogSun, uCloud, uRim; uniform vec4 uFog, uHero, uFocus; uniform sampler2D uNoise;
-uniform vec4 uLamp[${LAMPS}]; uniform vec3 uLampCol[${LAMPS}]; uniform float uSniff, uSnow, uCaustic, uAmb;
+uniform vec4 uLamp[${LAMPS}]; uniform vec3 uLampCol[${LAMPS}]; uniform float uSniff, uSnow, uCaustic, uAmb, uGlow;
 float sat(float x){return clamp(x,0.,1.);}
 #define SEE_THROUGH(wp,fc) { vec3 c_=(wp)-cameraPosition, a_=uFocus.xyz-cameraPosition; float t_=dot(c_,a_)/max(dot(a_,a_),.01); float k_=smoothstep(3.2,1.3,length(c_)); if(uFocus.w>0.&&t_<.97) k_=max(k_,smoothstep(uFocus.w*(1.1-.35*t_),uFocus.w*.45,length(c_-a_*max(t_,0.)))*step(0.,t_)); if(k_>0.){ float h_=fract(52.9829189*fract(dot(fc,vec2(.06711056,.00583715)))); if(h_<k_*1.02) discard; } }
 `;
