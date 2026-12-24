@@ -100,5 +100,7 @@ export class Engine {
   }
   shake = 0; /** Screen shake off, by request. */ calm = false;
   /** Quietly trade resolution for smoothness on slower devices. */
-  private adapt(dt: number) { this.avg = this.avg * 0.97 + Math.min(dt * 1000, 100) * 0.03; this.slow += dt; if (this.slow < 2.5) return; if (this.avg > 24 && this.scale > 0.55) { this.scale = Math.max(0.55, this.scale - 0.12); this.slow = 0; this.resize(); } else if (this.avg < 17.3 && this.scale < 1 && this.slow > 14) { this.scale = Math.min(1, this.scale + 0.1); this.slow = 0; this.resize(); } }
+  /** Follows the device: resolution first, then a whole quality level, and creeps back up when there is room. */
+  autoTier = false;
+  private adapt(dt: number) { this.avg = this.avg * 0.97 + Math.min(dt * 1000, 100) * 0.03; this.slow += dt; if (this.slow < 2.5) return; if (this.autoTier && this.avg > 30 && this.scale <= 0.68 && this.q.name !== 'low') { this.slow = 0; this.setTier(this.q.name === 'high' ? 'medium' : 'low'); } else if (this.avg > 24 && this.scale > 0.55) { this.scale = Math.max(0.55, this.scale - 0.12); this.slow = 0; this.resize(); } else if (this.avg < 17.3 && this.scale < 1 && this.slow > 14) { this.scale = Math.min(1, this.scale + 0.1); this.slow = 0; this.resize(); } }
 }
