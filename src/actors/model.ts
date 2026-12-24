@@ -29,7 +29,7 @@ const V_PARS = `attribute vec4 aCol,aMt; attribute float aFur; varying vec4 vCol
 const TINT = `uniform float uBase; uniform vec4 uTintA; uniform float uGhost;`;
 const SRGB = `vec3 lin_(vec3 c){ return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)); }`;
 export class Creature {
-  root = new THREE.Group(); body: THREE.SkinnedMesh; shells?: THREE.SkinnedMesh; bones: Record<string, THREE.Bone> = {}; rest: Record<string, THREE.Vector3> = {}; restRot = new Map<string, THREE.Quaternion>(); eyes: THREE.Mesh[] = []; h: Header;
+  root = new THREE.Group(); body: THREE.SkinnedMesh; shells?: THREE.SkinnedMesh; bones: Record<string, THREE.Bone> = {}; rest: Record<string, THREE.Vector3> = {}; restRot = new Map<string, THREE.Quaternion>(); eyes: THREE.Mesh[] = []; eyeGlow: { value: number }[] = []; h: Header;
   /** Eye expression: open 0..1, smile 0..1 (lower lid), brow -1 angry..1 worried, gaze x/y */
   eye = { open: { value: 1 }, smile: { value: 0 }, brow: { value: 0 }, gaze: { value: new THREE.Vector2() }, pupil: { value: 1 } };
   u = { uTintA: { value: new THREE.Vector4(1, 1, 1, 0) }, uGhost: { value: 0 }, uBase: { value: 0.72 } };
@@ -55,7 +55,7 @@ export class Creature {
     this.root.traverse((o) => { if ((o as THREE.Bone).isBone) this.restRot.set(o.name, o.quaternion.clone()); });
   }
   private addEye(e: EyeSpec) {
-    const sx = e.mirror ? -1 : 1; const g = eyeGeo(); const u = { ...this.eye, uIris: { value: new THREE.Color(e.iris) }, uLid: { value: new THREE.Color(e.lid) }, uMir: { value: sx }, uTilt: { value: e.tilt ?? 0 }, uSlit: { value: e.slit ?? 0 }, uLash: { value: e.lash ?? 0 }, uWhite: { value: new THREE.Color(e.white ?? '#fbf7f2') }, uEGlow: { value: e.glow ?? 0 }, uYaw: { value: (e.yaw ?? 0.3) } };
+    const sx = e.mirror ? -1 : 1; const g = eyeGeo(); const u = { ...this.eye, uIris: { value: new THREE.Color(e.iris) }, uLid: { value: new THREE.Color(e.lid) }, uMir: { value: sx }, uTilt: { value: e.tilt ?? 0 }, uSlit: { value: e.slit ?? 0 }, uLash: { value: e.lash ?? 0 }, uWhite: { value: new THREE.Color(e.white ?? '#fbf7f2') }, uEGlow: { value: e.glow ?? 0 }, uYaw: { value: (e.yaw ?? 0.3) } }; this.eyeGlow.push(u.uEGlow);
     const m = mat({ key: 'eye', wrap: 0.6, rim: 0.2, hooks: { uniforms: { open: u.open, smile: u.smile, brow: u.brow, gaze: u.gaze, pupil: u.pupil, uIris: u.uIris, uLid: u.uLid, uMir: u.uMir, uTilt: u.uTilt, uSlit: u.uSlit, uLash: u.uLash, uWhite: u.uWhite, uEGlow: u.uEGlow, uYaw: u.uYaw, ...this.u }, fPars: `uniform float open,smile,brow,pupil,uMir,uTilt,uSlit,uLash,uEGlow,uYaw; uniform vec2 gaze; uniform vec3 uIris,uLid,uWhite; ${TINT}`,
       fColor: /* glsl */ `if(uGhost>0.){ float hh=texture2D(uNoise,gl_FragCoord.xy/256.).a; if(hh<uGhost) discard; }
         vec3 q=normalize(vObj); float ax=q.x*uMir; float ay=q.y; // ax: + is the outer corner

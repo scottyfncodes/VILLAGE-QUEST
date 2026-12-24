@@ -114,4 +114,25 @@ export class BipedAnim extends Animator {
   }
   armDrop = 0.55;
 }
-export function animatorFor(c: Creature): Animator { return c.h.kind === 'quad' ? new QuadAnim(c) : c.h.kind === 'fairy' ? new FairyAnim(c) : new BipedAnim(c); }
+/** Grandmother Cinder. Everything about her is slow, except her eyes. States: loaf, sleep, stand, fly, low (chin on the floor). */
+export class DragonAnim extends Animator {
+  /** 0 glide .. 1 hard flapping */ flap = 0.5; bank = 0; pitch = 0; /** one wing held awkwardly */ sore = 0; spread = 0; private wp = 0; private fb = 0; private fp = 0; private fl = 0.5;
+  protected pose(dt: number) {
+    const t = this.t, st = this.state, B = (k: string, on: boolean, r = 2.4) => this.blend(k, on, dt, r); const fly = B('fly', st === 'fly', 3), sleep = B('sleep', st === 'sleep', 1.4), loaf = B('loaf', st === 'loaf' || st === 'low' || st === 'sleep' || st === 'idle'), low = B('low', st === 'low'), open = B('open', st === 'spread' || this.spread > 0.01, 2); const o = this.one, on = this.oneName, env = Math.sin(Math.min(1, 1 - o) * Math.PI) * (o > 0 ? 1 : 0);
+    const br = Math.sin(t * lerp(1.0, 0.7, sleep)), g = 1 - fly; this.fl = damp(this.fl, this.flap, 3, dt); this.fb = damp(this.fb, this.bank, 5, dt); this.fp = damp(this.fp, this.pitch, 5, dt); this.wp += dt * lerp(2.6, 6.4, this.fl); const w = Math.sin(this.wp), w2 = Math.sin(this.wp - 0.9), w3 = Math.sin(this.wp - 1.7), A = 0.10 + this.fl * 0.52;
+    const walk = clamp(this.speed / 2.4) * g; this.phase = (this.phase + (this.speed / 6.5) * dt) % 1; const ph = this.phase * TAU;
+    // body
+    this.p('hips', 0, -1.35 * loaf * g + br * 0.05 * g + Math.abs(Math.sin(ph)) * 0.12 * walk - w * 0.35 * A * fly * 2, 0); this.r('hips', this.fp * fly - 0.06 * loaf * g + env * (on === 'laugh' ? 0.05 : 0), 0, -this.fb * 0.9 * fly); this.r('spine', (w2 * 0.05 * this.fl) * fly + br * 0.012, 0, 0); this.r('chest', br * -0.016 * g - w2 * 0.05 * A * fly + 0.05 * loaf * g, 0, 0);
+    // legs: tucked when flying, folded under her like a cat when resting
+    for (const s of ['L', 'R']) { const k = s === 'L' ? 1 : -1; const f = Math.sin(ph + (k > 0 ? 0 : Math.PI)), h = Math.sin(ph + (k > 0 ? Math.PI * 0.9 : -0.1)); this.r('fU' + s, -1.15 * loaf * g + fly * 0.95 + f * 0.38 * walk, 0, k * 0.12 * loaf * g); this.r('fL' + s, -0.2 * loaf * g + fly * 0.45 - Math.max(0, Math.cos(ph + (k > 0 ? 0 : Math.PI))) * 0.5 * walk); this.r('fP' + s, 1.15 * loaf * g + fly * 0.5); this.r('hU' + s, -0.85 * loaf * g + fly * 0.9 + h * 0.36 * walk, 0, k * 0.22 * loaf * g); this.r('hL' + s, 1.35 * loaf * g + fly * 0.55 + Math.max(0, Math.cos(ph + (k > 0 ? Math.PI : 0))) * 0.4 * walk); this.r('hP' + s, -0.62 * loaf * g + fly * 0.7);
+      // wings: folded like umbrellas, or doing the thing they were made for
+      const so = this.sore * (k > 0 ? 1 : 0), fold = g * (1 - Math.max(open, this.spread) * (1 - so * 0.5)); this.r('wing1' + s, fold * -0.15, k * (fold * 1.15 + fly * (-0.1 - w * 0.06)), k * (fold * 0.42 + (1 - fold) * g * 0.12 + br * 0.015 + fly * (-0.22 + w * A * 1.25) - so * 0.2)); this.r('wing2' + s, fold * 0.2, k * (fold * -1.9 + fly * (0.12 * (1 - w2))), k * (fold * -0.55 + fly * (-0.05 + w2 * A * 0.85) - so * 0.25)); this.r('wing3' + s, 0, k * (fold * 2.55 + fly * 0.18), k * (fold * 0.3 + fly * (-0.08 + w3 * A * 0.8))); }
+    // a long neck to look down a long nose with
+    let hx = this.lp + (on === 'nod' ? Math.sin(o * 12) * 0.2 * env : 0), hy = this.ly + (on === 'shake' ? Math.sin(o * 14) * 0.3 * env : 0); const lau = on === 'laugh' ? env : 0; const cu = [0.3, 0.4, 0.42, 0.36];
+    for (let i = 1; i <= 4; i++) this.r('neck' + i, [1.0, 0.62, -0.3, -0.55][i - 1] * low * g * (1 - sleep) + sleep * [0.95, 0.66, -0.2, -0.5][i - 1] + fly * [0.52, 0.36, -0.12, -0.3][i - 1] + Math.sin(t * 0.55 - i * 0.7) * 0.035 * (1 - sleep) + hx * 0.16 * (1 - low) - lau * 0.12 + br * 0.008, (hy * 0.19 + Math.sin(t * 0.38 - i * 0.6) * 0.03) * (1 - sleep) + sleep * cu[i - 1] * 1.05 - this.fb * 0.10 * fly, 0);
+    this.r('head', -0.5 * low * g * (1 - sleep) + hx * 0.5 - sleep * 0.62 + fly * -0.42 - fly * this.fp * 0.5 + lau * -0.2 + 0.1 * g * (1 - low) * (1 - sleep), hy * 0.3 * (1 - sleep) + sleep * 0.3, Math.sin(t * 0.5 + 1) * 0.04 + fly * this.fb * 0.5 + (this.emotion === 'surprised' ? 0.14 : 0)); this.r('jaw', this.mouth() * 0.34 + lau * (0.3 + 0.12 * Math.sin(t * 22)) + (this.emotion === 'surprised' ? 0.14 : 0) + (on === 'roar' ? env * 0.7 : 0));
+    for (const s of ['L', 'R']) this.r('ear' + s, -this.f[3] * 0.2 + fly * -0.5, 0, (s === 'L' ? -1 : 1) * this.f[3] * 0.3);
+    for (let i = 1; i <= 5; i++) this.r('tail' + i, g * loaf * (i < 3 ? 0.05 : 0.02) + fly * (Math.sin(this.wp - i * 0.7) * 0.07 * (0.4 + this.fl) + this.fp * -0.1), g * (0.46 * loaf + Math.sin(t * 0.7 - i * 0.8) * 0.07 * (1 + (this.emotion === 'happy' ? 1.2 : 0))) + fly * (this.fb * 0.13 + Math.sin(t * 1.1 - i * 0.6) * 0.06), 0);
+  }
+}
+export function animatorFor(c: Creature): Animator { return c.h.kind === 'quad' ? new QuadAnim(c) : c.h.kind === 'fairy' ? new FairyAnim(c) : c.h.kind === 'dragon' ? new DragonAnim(c) : new BipedAnim(c); }
