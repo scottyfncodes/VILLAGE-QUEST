@@ -16,7 +16,7 @@ export const SPECS: Record<HeroId, Spec> = {
 export const GRAV = 21;
 export interface Ctl { mx: number; mz: number; jump: boolean; jumpHeld: boolean }
 export class Hero {
-  b: Body; anim: Animator; yaw = 0; sneaking = false; climbing = false; glow = 1; lightT = 0; chargeT = 0; pounceT = 0; coyote = 0; flying = false; busy = 0; lock = false; private jbuf = 0; private stuck = 0; idle = 0; private slotA = Math.random() * 6; private whim = 0; private whimP = new THREE.Vector3(); private lastG = true; landed = 0; stepT = 0; climbTop = 0; visible = true; follow = true; goal: { x: number; z: number; speed?: number; then?: () => void } | null = null; hatNode?: THREE.Object3D; lift = 0;
+  b: Body; anim: Animator; yaw = 0; sneaking = false; climbing = false; glow = 1; lightT = 0; chargeT = 0; pounceT = 0; coyote = 0; flying = false; busy = 0; lock = false; private jbuf = 0; private stuck = 0; idle = 0; private slotA = Math.random() * 6; private whim = 0; private whimP = new THREE.Vector3(); private lastG = true; landed = 0; stepT = 0; climbTop = 0; visible = true; follow = true; goal: { x: number; z: number; speed?: number; then?: () => void } | null = null; hatNode?: THREE.Object3D; lift = 0; ghost = 0;
   constructor(public spec: Spec, public c: Creature) { this.b = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: spec.r, h: spec.h, step: spec.step, grounded: true, wall: null, ground: null, nx: 0, nz: 0 }; this.anim = animatorFor(c); if (spec.id === 'unicorn') (this.anim as QuadAnim).heavy = 0.6; }
   get id() { return this.spec.id; } get pos() { return this.c.root.position; }
   place(x: number, y: number, z: number, yaw = this.yaw) { Object.assign(this.b, { x, y, z, vx: 0, vy: 0, vz: 0, grounded: true }); this.yaw = yaw; this.sync(0); }

@@ -1,0 +1,18 @@
+// Plays the whole adventure in a real browser, scripted at high speed: node tests/e2e/play.mjs [region] [hero]
+// Needs a dev server (npm run dev) or BASE=<url>. Exits non-zero if any step of the story cannot be completed.
+import { createRequire } from 'module'; import { village, mountains, cave, flight, shore } from './routes.mjs';
+const { chromium } = createRequire('/')('playwright'); const only = process.argv[2] ?? 'all', hero = process.argv[3] ?? 'fox'; const errs = [];
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: 320, height: 200 } });
+p.on('pageerror', (e) => errs.push(e.message + ' ' + (e.stack ?? '').split('\n')[1])); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
+const R = { village, mountains, cave, flight, shore }; const list = only === 'all' ? Object.keys(R) : [only]; let bad = 0;
+for (const r of list) {
+  const pre = { village: '', mountains: 'intro,ceremony,gate_open,left', cave: 'intro,ceremony,gate_open,left,toll,troll', flight: 'intro,ceremony,gate_open,left,toll,troll,dragon', shore: 'intro,ceremony,gate_open,left,toll,troll,dragon,flown' }[r];
+  await p.goto(`${process.env.BASE ?? 'http://localhost:5173'}/?q=low&manual&wait=0&h=${hero}&r=${r}${r === 'village' ? '&solo' : ''}&f=${pre}&fast`); await p.waitForFunction('window.ready', null, { timeout: 60000 });
+  const out = await p.evaluate(async ([src]) => {
+    const G = window.vq, log = []; G.fast = true; const nap = () => new Promise((r) => setTimeout(r, 0)); const step = async (n = 1) => { for (let i = 0; i < n; i++) { G.step(0.033); if (i % 4 === 0) await nap(); } await nap(); }; const idle = async (max = 400) => { for (let i = 0; i < max && (G.talking || G.cine || !G.input.enabled); i++) await step(2); };
+    const ok = (c, m) => { log.push((c ? 'ok   ' : 'FAIL ') + m); return c; };
+    const K = { G, step, idle, ok, has: (f) => !!G.flag(f), tp: async (x, z, yaw = 0, y) => { G.placeParty(x, z, yaw); if (y !== undefined) { const h = G.hero; h.place(x, y, z, yaw); } await step(3); }, as: async (h) => { G.switchTo(h); await step(2); return ok(G.save.hero === h, 'switch to ' + h); }, press: async (a) => { G.input.press(a); await step(1); G.input.release(a); await step(2); }, act: async (label) => { await step(2); const u = G.useNow; if (!ok(!!u && (!label || u.label.includes(label)), `use "${label}"` + (u ? '' : ' (nothing in reach)') + (u && label && !u.label.includes(label) ? ` got "${u.label}"` : ''))) return; G.input.press('interact'); await step(1); G.input.release('interact'); await step(4); await idle(); }, flag: (f) => ok(!!G.flag(f), 'story: ' + f), run: async (x, z, max = 400) => { const h = G.hero; for (let i = 0; i < max; i++) { const dx = x - h.b.x, dz = z - h.b.z, d = Math.hypot(dx, dz); if (d < 0.6) return true; h.control(G.region.w, { mx: dx / d, mz: dz / d, jump: false, jumpHeld: false }, 0.033); if (i % 8 === 0) await step(1); } return false; } };
+    try { await new Function('K', `return (${src})(K)`)(K); } catch (e) { log.push('FAIL threw ' + e.message + ' ' + (e.stack ?? '').split('\n')[1]); } return log;
+  }, [R[r].toString()]); console.log(`\n== ${r} as ${hero}`); for (const l of out) { if (l.startsWith('FAIL')) bad++; console.log(l); }
+}
+if (errs.length) { console.log('\nBrowser errors:'); [...new Set(errs)].slice(0, 12).forEach((e) => console.log(' ', e)); } await b.close(); console.log(bad || errs.length ? `\n${bad} failures, ${errs.length} errors` : '\nAll good'); process.exit(bad || errs.length ? 1 : 0);

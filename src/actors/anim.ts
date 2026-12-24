@@ -8,7 +8,7 @@ import { clamp, damp, lerp, ss } from '../core/noise';
 
 export type Emotion = 'neutral' | 'happy' | 'worried' | 'cross' | 'sad' | 'surprised' | 'sly' | 'sleepy' | 'proud';
 const FACE: Record<Emotion, [open: number, smile: number, brow: number, ear: number, pupil: number]> = {
-  neutral: [0.92, 0.12, 0, 0, 1], happy: [0.9, 0.75, 0.1, 0.25, 1.1], worried: [1, 0, 0.75, -0.5, 0.9], cross: [0.62, 0.25, -0.9, -0.7, 0.8], sad: [0.6, 0, 0.9, -0.8, 1.1], surprised: [1.15, 0, 0.35, 0.5, 0.72], sly: [0.52, 0.45, -0.35, 0.15, 0.9], sleepy: [0.28, 0.1, 0.25, -0.3, 1], proud: [0.6, 0.55, -0.1, 0.35, 1],
+  neutral: [1.06, 0.2, 0.06, 0, 1.02], happy: [1.0, 0.75, 0.14, 0.25, 1.12], worried: [1, 0, 0.75, -0.5, 0.9], cross: [0.62, 0.25, -0.9, -0.7, 0.8], sad: [0.8, 0, 0.9, -0.8, 1.15], surprised: [1.15, 0, 0.35, 0.5, 0.72], sly: [0.7, 0.5, -0.3, 0.15, 0.95], sleepy: [0.28, 0.1, 0.25, -0.3, 1], proud: [0.74, 0.6, -0.05, 0.35, 1],
 };
 const Q = new THREE.Quaternion(), E = new THREE.Euler(), V3 = new THREE.Vector3(), V4 = new THREE.Vector3();
 const TAU = Math.PI * 2;
