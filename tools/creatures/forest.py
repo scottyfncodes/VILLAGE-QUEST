@@ -144,7 +144,7 @@ def hush():
         n_,d=g.normal(P[None])
         if abs(d[0]-.16)>.03 or P[1]<.5 or (P[1]>4.1 and P[2]>1.0) or any(np.linalg.norm(P-s)<.32 for s in seen): continue
         r=.020+.032*rng.random()**3; ds=[abs(k.dist(P[None])[0]) for k in parts]; b=parts[int(np.argmin(ds))].bone; st.ell(b,P,r,'#FFF6DA' if cnt%4 else '#BFD6FF',k=0); seen.append(P); cnt+=1
-    nz=m.group('nose',.02,300,gloss=.7); nz.ell('head',(0,4.66,1.88),(.21,.14,.12),'#0E1026')
+    # no nose. This turns out to matter a great deal to somebody
     mo=m.group('mouth',.018,300,k=.02); mo.ell('jaw',(0,4.33,1.80),(.26,.045,.09),'#0E1026')
     # the snuffer: a little brass bell on a very long pole
     s=m.group('snuffer',.028,1700,gloss=.8,k=.02); B='#C79A4A'; s.cone('aHR',(-1.62,.30,2.25),(-1.62,5.6,2.75),.055,.045,'#6E4A34'); s.cone('aHR',(-1.62,5.55,2.75),(-1.62,5.75,2.95),.05,.05,B); s.cone('aHR',(-1.62,5.72,2.95),(-1.62,5.22,3.15),.09,.32,B); s.ell('aHR',(-1.62,5.10,3.2),(.30,.16,.30),B,cut=True,k=.01); s.ell('aHR',(-1.62,5.80,2.92),(.09,.09,.09),B)

@@ -5,6 +5,7 @@ import { MOODS } from '../world/moods';
 import { Npc } from '../game/npc';
 import { Course, fmt } from '../game/race';
 import { scent } from '../world/fx';
+import { homecoming, settle } from './finale';
 import { HEROES, type HeroId } from '../game/state';
 
 const START: Record<HeroId, [number, number, number]> = { fox: [-10.2, 14.4, -2.2], fairy: [-52.6, -32.6, -2.6], unicorn: [44.4, -6.2, -1.2], cat: [-65.6, 11.2, -1.6] };
@@ -13,7 +14,7 @@ export class Village extends VillageWorld {
   n = {} as Record<string, Npc>; trail: THREE.Object3D | null = null; hayI = 0; ducks: { n: Npc; got: boolean; home: boolean }[] = []; path: THREE.Vector3[] = []; course!: Course; boulder: THREE.Mesh | null = null; pie!: THREE.Mesh; private wokeT = 0; leaving = false;
   get trials() { return HEROES.filter((h) => this.G.flag('tr_' + h)).length; }
   async build() {
-    const G = this.G; this.spawns = { start: [0, 14, Math.PI], gate: [-32, -80, 0.36], ...Object.fromEntries(HEROES.map((h) => [h, START[h]])) }; await this.world(); await this.cast(); this.trialFox(); this.trialFairy(); this.trialUnicorn(); this.trialCat(); this.sides(); this.gateStory();
+    const G = this.G; this.spawns = { start: [0, 14, Math.PI], home: [0, 9, Math.PI], gate: [-32, -80, 0.36], ...Object.fromEntries(HEROES.map((h) => [h, START[h]])) }; await this.world(); await this.cast(); this.trialFox(); this.trialFairy(); this.trialUnicorn(); this.trialCat(); this.sides(); this.gateStory();
     for (const [x, z, h] of [[0, 3.5, 1], [-24, -20, 0.8], [36.4, -14, 3.4], [-69, 32, 0.8], [27, 52, 0.9], [0, -70, 0.9], [-62, -43, 0.9], [57, 40, 0.9]] as const) this.mote(`v${x}_${z}`, x, this.y(x, z) + h, z); const wy = this.y(SPOT.windmill[0], SPOT.windmill[1]); this.mote('v_mill', -74 - 4.3, wy + 5.6, 10 + 1.4, ); this.mote('v_deck', -72.4, wy + 10.3, 11.4); this.mote('v_pillar', this.pillars[2].x, this.pillars[2].h + 1.6, this.pillars[2].z); this.mote('v_tree', 3.4, this.y(3, -2) + 4.4, -1.5);
     G.onMote = () => { if (this.motes.every((m) => m.got) && !G.flag('motes_village')) { G.set('motes_village'); G.hud.note('Every lost light found', 'The Queen will want to see this'); } };
     this.mapMarks = [{ x: 0, z: -6, t: 'Lantern Tree' }, { x: 0, z: -58, t: 'Queen\'s Hall' }, { x: -17, z: 10, t: 'Bakery' }, { x: 21, z: -19, t: 'Library' }, { x: 47, z: 2, t: 'Mill' }, { x: -74, z: 10, t: 'Windmill' }, { x: -55, z: -38, t: 'Lamp Garden' }, { x: 48, z: 31, t: 'Pond' }, { x: -34, z: -93, t: 'North Gate' }];
@@ -30,7 +31,7 @@ export class Village extends VillageWorld {
   /** Small talk that moves on each time, and changes once the expedition is news. */
   async chatter(id: string, before: string[], after: string[]) { const l = this.G.flag('ceremony') ? after : before, k = this.once.get(id) ?? 0; this.once.set(id, k + 1); await this.G.say(id, l[k % l.length], { e: k % 2 ? 'happy' : 'neutral' }); }
   enter(spawn: string) {
-    const G = this.G; if (G.flag('ceremony')) this.gather(false);
+    const G = this.G; if (G.flag('dw_hush') && !G.flag('dw_end')) { void homecoming(this); return; } if (G.flag('dw_end')) void settle(this); else if (G.flag('ceremony')) this.gather(false);
     for (const h of HEROES) if (!G.joined.includes(h)) { this.post(h, ...START[h]); } if (!G.flag('intro')) { void this.intro(); return; } void spawn; if (!G.flag('see_' + G.save.hero) && !G.flag('tr_' + G.save.hero)) void this.begin(G.save.hero);
     G.banterPool.push(() => G.chat('fox', 'People are looking at us.', 'cat', 'People are looking at me. You\'re nearby.'), () => G.chat('unicorn', 'I\'ve packed for every season. Twice.', 'fairy', 'There are four seasons. You\'ve got nine bags.', 'unicorn', 'What if we find a new one?'), () => G.chat('cat', 'I found a button.', 'fox', 'That\'s MY button.', 'cat', 'It was in my pocket.', 'fox', 'You put it there.', 'cat', 'And that\'s where I found it.'), () => G.chat('fairy', 'What do you think\'s out there?', 'unicorn', 'Someone nice.', 'fox', 'Someone.'));
   }

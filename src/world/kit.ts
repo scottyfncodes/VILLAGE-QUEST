@@ -34,7 +34,7 @@ class Buf {
 
 export function propMat() {
   return mat({ key: 'prop', vertexColors: true, wrap: 0.22, rim: 0.4, hooks: { vPars: 'attribute vec4 aP; varying vec4 vP;', vMain: 'vP=aP;', fPars: 'varying vec4 vP;',
-    fColor: `vec3 an=abs(normalize(cross(dFdx(vWP),dFdy(vWP)))); vec2 q=an.y>.6?vWP.xz:(an.x>an.z?vWP.zy:vWP.xy); float g1=texture2D(uNoise,q*vec2(.55,.55)).r; float g2=texture2D(uNoise,vP.z>.5?q*vec2(3.2,.35):q*1.9).g; diffuseColor.rgb*=.74+.30*g1+.24*g2; gGlow=vP.x*4.; gGloss=vP.y; gAO=vP.w; float ms=texture2D(uNoise,vWP.xz*.21+vWP.y*.13).r; vec3 nf=normalize(cross(dFdx(vWP),dFdy(vWP))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.93,1.),uSnow*smoothstep(.45,.8,nf.y+(ms-.5)*.5)*(1.-vP.x));` }, depthHooks: false });
+    fColor: `vec3 an=abs(normalize(cross(dFdx(vWP),dFdy(vWP)))); vec2 q=an.y>.6?vWP.xz:(an.x>an.z?vWP.zy:vWP.xy); float g1=texture2D(uNoise,q*vec2(.55,.55)).r; float g2=texture2D(uNoise,vP.z>.5?q*vec2(3.2,.35):q*1.9).g; diffuseColor.rgb*=.74+.30*g1+.24*g2; gGlow=vP.x*4.*uGlow; gGloss=vP.y; gAO=vP.w; float ms=texture2D(uNoise,vWP.xz*.21+vWP.y*.13).r; vec3 nf=normalize(cross(dFdx(vWP),dFdy(vWP))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.93,1.),uSnow*smoothstep(.45,.8,nf.y+(ms-.5)*.5)*(1.-vP.x));` }, depthHooks: false });
 }
 export class Kit {
   /** as built, and the same with plain boxes for shadows and distance */ private full = new Buf(); private lite = new Buf(); R: Rng; stack: THREE.Matrix4[] = [new THREE.Matrix4()]; ghost = false;
