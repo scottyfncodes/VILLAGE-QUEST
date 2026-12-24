@@ -33,7 +33,11 @@ export class Game {
   set(k: string, v = 1) { if (this.save.flags[k] === v) return; this.save.flags[k] = v; this.onFlag?.(k); this.persist(); }
   /** Set by the interface: the end-of-chapter card. */
   ending: () => Promise<void> = async () => {};
-  persist() { writeSave(this.save); }
+  /** While the title screen is up the world is only scenery, and the real save must not be touched. */
+  attract = false;
+  persist() { if (!this.attract) writeSave(this.save); }
+  /** Pick up a journey exactly where it was left. */
+  async resume(s: Save) { this.attract = false; this.save = s; this.joined = HEROES.filter((h) => s.flags['join_' + h] || s.region !== 'village'); for (const h of HEROES) { const q = this.heroes[h]; q.visible = false; q.lock = false; q.anim.state = 'idle'; q.sync(0); attachWear(q, s.wear[h]); } this.override = null; this.freeCam(); await this.go(s.region, s.spawn); }
   async init() { for (const id of HEROES) { const c = await creature(id, this.e.q.shells); const hr = new Hero(SPECS[id], c); c.root.visible = false; this.heroes[id] = hr; this.e.scene.add(c.root); attachWear(hr, this.save.wear[id]); } }
 
   // ---- time -------------------------------------------------------------
@@ -47,7 +51,7 @@ export class Game {
     this.input.enabled = false; const old = this.region; if (old && o.iris !== false) { this.audio.sfx('iris'); await this.tween(0.7, (k) => { this.e.iris = 1 - k; }); } this.e.iris = 0; this.e.fade = 1; const L = h('div', 'scr load', `<div><div class="orb"></div><p>${loadLine(region)}</p></div>`); this.hud.root.append(L); this.hud.show(false);
     if (old) { old.exit(); this.e.scene.remove(old.g); disposeTree(old.g); this.region = null; } this.e.lamps = [this.lampL]; this.uses = null; this.hud.setPrompt(0, 0, null); this.banterPool = []; this.override = null;
     await new Promise((r) => setTimeout(r, 30)); const R = this.regionFactory[region](this); await R.build(); this.region = R; this.e.scene.add(R.g); this.e.lamps.push(...R.lamps); this.save.region = region; this.save.spawn = spawn; this.setMood(R.mood()); const s = R.spawns[spawn] ?? R.spawns.start; this.placeParty(s[0], s[1], s[2]); this.audio.music(R.music); this.audio.ambience(R.amb); this.persist();
-    this.e.renderer.compile(this.e.scene, this.e.camera); this.snapCam(); this.mode = 'play'; R.enter(spawn); this.step(0.016); await new Promise((r) => setTimeout(r, 60)); L.style.transition = 'opacity .5s'; L.style.opacity = '0'; setTimeout(() => L.remove(), 500); this.e.fade = 0; if (!this.cine) { this.input.enabled = true; this.hud.show(true); } this.hud.setParty(this.joined, this.save.hero); if (o.iris !== false) { void this.tween(1.0, (k) => { this.e.iris = k; }); } else this.e.iris = 1;
+    this.e.renderer.compile(this.e.scene, this.e.camera); this.snapCam(); this.mode = this.attract ? 'title' : 'play'; if (!this.attract) R.enter(spawn); this.step(0.016); await new Promise((r) => setTimeout(r, 60)); L.style.transition = 'opacity .5s'; L.style.opacity = '0'; setTimeout(() => L.remove(), 500); this.e.fade = 0; if (!this.cine && !this.attract) { this.input.enabled = true; this.hud.show(true); } this.hud.setParty(this.joined, this.save.hero); if (o.iris !== false) { void this.tween(1.0, (k) => { this.e.iris = k; }); } else this.e.iris = 1;
   }
   placeParty(x: number, z: number, yaw: number) { const w = this.region!.w; const lead = this.hero; lead.place(x, w.floor(x, z, 999, 0).y, z, yaw); lead.visible = this.joined.includes(lead.id) || this.joined.length === 0; this.trail = []; let i = 0; for (const id of HEROES) { const q = this.heroes[id]; if (q === lead) continue; q.visible = this.joined.includes(id) && !this.hidden.has(id); if (!q.visible) { q.sync(0); continue; } const a = yaw + Math.PI + (i - 1) * 0.75, r = 2.1; const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; q.place(px, w.floor(px, pz, lead.b.y + 1.5, 1).y, pz, yaw); q.goal = null; i++; } this.cam.yaw = yaw + Math.PI; this.cam.pitch = 0.2; this.snapCam(); }
   snapCam() { const b = this.hero.b; this.cam.tx = b.x; this.cam.ty = b.y; this.cam.tz = b.z; }
