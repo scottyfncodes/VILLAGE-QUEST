@@ -3,7 +3,7 @@ export interface Col { x: number; z: number; y0: number; y1: number; r?: number;
 export interface Body { x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; h: number; step: number; grounded: boolean; wall: Col | null; ground: Col | null; nx: number; nz: number }
 
 export class World {
-  cols: Col[] = []; groundY: (x: number, z: number) => number = () => 0; bound: (x: number, z: number) => [number, number] | null = () => null; maxSlope = 1.25; water = -999; waterAt: ((x: number, z: number) => number) | null = null;
+  cols: Col[] = []; groundY: (x: number, z: number) => number = () => 0; bound: (x: number, z: number) => [number, number] | null = () => null; maxSlope = 1.25; /** Everybody is under water here, and swims. */ swim = false; /** Height of the lake's surface, when there is one overhead. */ top = 0; /** Moving water: adds a push at a point. */ flow: ((x: number, y: number, z: number, out: { x: number; y: number; z: number }) => void) | null = null; private fl = { x: 0, y: 0, z: 0 };
   private grid = new Map<number, Col[]>(); private big: Col[] = []; private dirty = true;
   add(c: Col) { c.c = Math.cos(c.rot ?? 0); c.s = Math.sin(c.rot ?? 0); this.cols.push(c); this.dirty = true; return c; }
   box(x: number, z: number, w: number, d: number, y0: number, y1: number, rot = 0, o: Partial<Col> = {}) { return this.add({ x, z, hw: w / 2, hd: d / 2, y0, y1, rot, ...o }); }
@@ -27,6 +27,17 @@ export class World {
     b.y += b.vy * dt; const f = this.floor(b.x, b.z, Math.max(b.y, b.y - b.vy * dt), b.step); b.ground = f.c;
     if (b.y <= f.y + 1e-3 && b.vy <= 0) { b.y = f.y; b.vy = 0; b.grounded = true; } else if (b.grounded && !fly && b.vy <= 0 && b.y - f.y < 0.38) { b.y = f.y; b.vy = 0; } else b.grounded = false;
     if (dt > 0) { const k = 1 / dt; const rx = (b.x - px) * k, rz = (b.z - pz) * k; if (Math.hypot(rx, rz) < Math.hypot(b.vx, b.vz) * 0.98) { b.vx = rx; b.vz = rz; } }
+  }
+  /** Free movement in three dimensions. Slopes lift you over them, walls turn you aside, and floors, roofs and the surface stop you. */
+  swimMove(b: Body, dt: number) {
+    const px = b.x, py = b.y, pz = b.z; b.wall = null; b.ground = null; b.grounded = false; const F = this.fl; F.x = F.y = F.z = 0; this.flow?.(b.x, b.y + b.h * 0.5, b.z, F); const n = Math.max(1, Math.ceil(((Math.hypot(b.vx, b.vy, b.vz) + Math.hypot(F.x, F.y, F.z)) * dt) / 0.2)), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      const ox = b.x, oz = b.z; b.x += (b.vx + F.x) * h; b.y += (b.vy + F.y) * h; b.z += (b.vz + F.z) * h; const g = this.groundY(b.x, b.z); if (g > b.y + 0.02) { const d = Math.hypot(b.x - ox, b.z - oz), g0 = this.groundY(ox, oz); if (d > 1e-5 && (g - Math.max(g0, b.y)) / d > 2.2) { const e = 0.4, gx = this.groundY(ox + e, oz) - this.groundY(ox - e, oz), gz = this.groundY(ox, oz + e) - this.groundY(ox, oz - e), l = Math.hypot(gx, gz) || 1, dot = ((b.x - ox) * gx + (b.z - oz) * gz) / l; if (dot > 0) { b.x -= (gx / l) * dot * 1.02; b.z -= (gz / l) * dot * 1.02; } } b.y = Math.max(b.y, this.groundY(b.x, b.z)); }
+      for (let it = 0; it < 2; it++) for (const c of this.near(b.x, b.z)) { if (c.off || b.y >= c.y1 || b.y + b.h <= c.y0 || (c.gap && b.h <= c.gap)) continue; const ax = b.x, az = b.z; this.push(c, b); const out = Math.hypot(b.x - ax, b.z - az); if (!out) continue; const up = c.y1 - b.y, dn = b.y + b.h - c.y0; if (Math.min(up, dn) < out) { b.x = ax; b.z = az; b.wall = null; if (up < dn) { b.y = c.y1; b.vy = Math.max(0, b.vy); } else { b.y = c.y0 - b.h; b.vy = Math.min(0, b.vy); } } }
+      const o = this.bound(b.x, b.z); if (o) { b.x = o[0]; b.z = o[1]; b.y = Math.max(b.y, this.groundY(b.x, b.z)); }
+      if (b.y > this.top - b.h * 0.8) { b.y = this.top - b.h * 0.8; b.vy = Math.min(0, b.vy); }
+    }
+    if (dt > 0) { const k = 1 / dt, rx = (b.x - px) * k - F.x, ry = (b.y - py) * k - F.y, rz = (b.z - pz) * k - F.z; if (Math.hypot(rx, rz) < Math.hypot(b.vx, b.vz) * 0.98) { b.vx = rx; b.vz = rz; } if (Math.abs(ry) < Math.abs(b.vy) * 0.9) b.vy = ry; }
   }
   private push(c: Col, b: Body) {
     if (c.r !== undefined) { const dx = b.x - c.x, dz = b.z - c.z, d = Math.hypot(dx, dz), m = c.r + b.r; if (d < m) { const k = d > 1e-4 ? 1 / d : 1; b.nx = dx * k; b.nz = dz * k; b.x = c.x + b.nx * m; b.z = c.z + b.nz * m; b.wall = c; } return; }

@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --test --experimental-strip-types tests/*.test.ts",
-    "creatures": "python3 tools/creatures/heroes.py && python3 tools/creatures/folk.py"
+    "creatures": "python3 tools/creatures/heroes.py && python3 tools/creatures/folk.py && python3 tools/creatures/lake.py"
   },
   "dependencies": {
     "@fontsource-variable/alegreya": "^5.3.1",

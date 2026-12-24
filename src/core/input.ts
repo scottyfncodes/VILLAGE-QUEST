@@ -1,6 +1,6 @@
 /** Keyboard, mouse, touch and gamepad folded into one set of intentions. */
-export type Act = 'jump' | 'ability' | 'interact' | 'journal' | 'pause' | 'next' | 'h1' | 'h2' | 'h3' | 'h4' | 'skip';
-const KEYS: Record<string, Act> = { Space: 'jump', KeyF: 'ability', ShiftLeft: 'ability', KeyE: 'interact', Enter: 'interact', KeyJ: 'journal', Tab: 'next', KeyQ: 'next', Escape: 'pause', KeyP: 'pause', Digit1: 'h1', Digit2: 'h2', Digit3: 'h3', Digit4: 'h4' };
+export type Act = 'jump' | 'ability' | 'interact' | 'dive' | 'journal' | 'pause' | 'next' | 'h1' | 'h2' | 'h3' | 'h4' | 'skip';
+const KEYS: Record<string, Act> = { Space: 'jump', KeyF: 'ability', ShiftLeft: 'ability', KeyC: 'dive', KeyX: 'dive', KeyE: 'interact', Enter: 'interact', KeyJ: 'journal', Tab: 'next', KeyQ: 'next', Escape: 'pause', KeyP: 'pause', Digit1: 'h1', Digit2: 'h2', Digit3: 'h3', Digit4: 'h4' };
 export class Input {
   mx = 0; my = 0; camX = 0; camY = 0; zoom = 0; touch = matchMedia('(pointer: coarse)').matches; private keys = new Set<string>(); private down = new Set<Act>(); private pressed = new Set<Act>(); stick = { id: -1, x0: 0, y0: 0, x: 0, y: 0 }; look = { id: -1, x: 0, y: 0 }; enabled = true; private gp: boolean[] = []; onMode?: (touch: boolean) => void; sens = 1; invert = false; /** A menu is open: leave the keyboard to it. */ menu = false;
   constructor(private el: HTMLElement) {
@@ -16,7 +16,7 @@ export class Input {
   hit(a: Act) { return this.enabled && this.pressed.has(a); } raw(a: Act) { return this.pressed.has(a); } held(a: Act) { return this.enabled && this.down.has(a); } consume(a: Act) { this.pressed.delete(a); }
   poll(dt: number) {
     const k = this.keys, on = (...c: string[]) => c.some((x) => k.has(x)); let x = (on('KeyD', 'ArrowRight') ? 1 : 0) - (on('KeyA', 'ArrowLeft') ? 1 : 0), y = (on('KeyS', 'ArrowDown') ? 1 : 0) - (on('KeyW', 'ArrowUp') ? 1 : 0); if (this.stick.id >= 0) { const l = Math.hypot(this.stick.x, this.stick.y); if (l > 0.12) { x = this.stick.x; y = this.stick.y; } }
-    const g = navigator.getGamepads?.()[0]; if (g) { const dz = (q: number) => (Math.abs(q) < 0.16 ? 0 : q); if (dz(g.axes[0]) || dz(g.axes[1])) { x = dz(g.axes[0]); y = dz(g.axes[1]); } this.camX -= dz(g.axes[2] ?? 0) * dt * 2.6; this.camY += dz(g.axes[3] ?? 0) * dt * 1.8; const map: Act[] = ['jump', 'pause', 'interact', 'ability', 'next', 'next', 'ability', 'ability', 'journal', 'pause']; g.buttons.forEach((b, i) => { const was = this.gp[i]; if (b.pressed && !was && map[i]) this.press(map[i]); if (!b.pressed && was && map[i]) this.release(map[i]); this.gp[i] = b.pressed; }); }
+    const g = navigator.getGamepads?.()[0]; if (g) { const dz = (q: number) => (Math.abs(q) < 0.16 ? 0 : q); if (dz(g.axes[0]) || dz(g.axes[1])) { x = dz(g.axes[0]); y = dz(g.axes[1]); } this.camX -= dz(g.axes[2] ?? 0) * dt * 2.6; this.camY += dz(g.axes[3] ?? 0) * dt * 1.8; const map: Act[] = ['jump', 'pause', 'interact', 'ability', 'next', 'next', 'dive', 'ability', 'journal', 'pause']; g.buttons.forEach((b, i) => { const was = this.gp[i]; if (b.pressed && !was && map[i]) this.press(map[i]); if (!b.pressed && was && map[i]) this.release(map[i]); this.gp[i] = b.pressed; }); }
     const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } this.mx = this.enabled ? x : 0; this.my = this.enabled ? y : 0;
   }
   end() { this.pressed.clear(); this.camX = this.camY = this.zoom = 0; }

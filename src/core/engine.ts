@@ -70,7 +70,7 @@ export class Engine {
     this.mood = m; const az = THREE.MathUtils.degToRad(m.sun[0]), el = THREE.MathUtils.degToRad(m.sun[1]); U.uSunDir.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     U.uSunCol.value.set(m.sunCol).multiplyScalar(m.sunI); this.sun.color.copy(U.uSunCol.value).multiplyScalar(1); this.sun.intensity = Math.PI;
     U.uZen.value.set(m.zen); U.uHor.value.set(m.hor); U.uGnd.value.set(m.gnd); U.uAmb.value = m.amb;
-    U.uFogCol.value.set(m.fog); U.uFogSun.value.set(m.fogSun); U.uFog.value.set(m.fogD, m.fogH, m.fogBase ?? 0, m.fogMax ?? 1); U.uCloud.value.x = m.cover; U.uCloud.value.y = m.cloudShadow ?? 0.4; U.uRim.value.set(m.rim).multiplyScalar(m.rimI); U.uSnow.value = m.snow ?? 0; U.uWind.value.z = m.wind ?? 1;
+    U.uFogCol.value.set(m.fog); U.uFogSun.value.set(m.fogSun); U.uFog.value.set(m.fogD, m.fogH, m.fogBase ?? 0, m.fogMax ?? 1); U.uCloud.value.x = m.cover; U.uCloud.value.y = m.cloudShadow ?? 0.4; U.uRim.value.set(m.rim).multiplyScalar(m.rimI); U.uSnow.value = m.snow ?? 0; U.uCaustic.value = m.caustic ?? 0; U.uWind.value.z = m.wind ?? 1;
     const s = this.sky.u; s.uCover.value = m.cover; s.uCloudLit.value.set(m.cloudLit); s.uCloudShade.value.set(m.cloudShade); s.uStars.value = m.stars ?? 0; s.uMoon.value = m.moon ?? 0; s.uAurora.value = m.aurora ?? 0; s.uSunSize.value = m.moon ? 1.5 : 1.2;
     const g = this.grade; g.exposure = m.exposure; g.sat = m.sat; g.tint.set(m.tint).convertLinearToSRGB(); g.shade.set(m.shade); g.bloom = m.bloom; g.rays = m.rays; g.vig = m.vig ?? 0.28;
   }
